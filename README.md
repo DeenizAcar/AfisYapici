@@ -19,7 +19,7 @@ gunler/
 
 - Dosya adı sitede isim olarak gösterilir (`03 Kar Taneleri.png` → "Kar Taneleri"). Sadece numara verirseniz (`3.png`) "Çerçeve 3" yazar.
 - Katman sırası: **çerçeve (arka plan) → içerik → yazı**. Afişin boyutu çerçevenin boyutudur. İçerik ve yazı çerçevenin ortasındaki boş alana yerleşir
-  (içerik üstte, yazı altta; içerik seçilmezse yazı ortalanır). İçerik ve yazı afişin üzerinde sürüklenerek taşınabilir; yazı için font, boyut ve renk seçilebilir.
+  (içerik üstte, yazı altta; içerik seçilmezse yazı ortalanır). İçerik ve yazı afişin üzerinde sürüklenerek taşınabilir; yazı için stil (kabartmalı 3D, beyaz kenarlı, düz), font, boyut ve renk seçilebilir.
 - Yazı PNG ise çerçeveyle aynı boyutta, şeffaf arka planlı olmalıdır. `.txt` ise site yazıyı kendisi basar; boyut, konum ve renk ayarlanabilir.
 
 Dosyaları ekledikten sonra:

@@ -40,11 +40,18 @@
           <input type="range" id="zoom" min="30" max="200" value="100">
         </label>
         <div id="metinAyar">
+          <label>Yazı stili
+            <select id="yaziStil">
+              <option value="kabartma" selected>Kabartmalı (3D)</option>
+              <option value="kabartma-kenar">Kabartmalı + beyaz kenar</option>
+              <option value="duz">Düz</option>
+            </select>
+          </label>
           <label>Yazı fontu
             <select id="font"></select>
           </label>
           <label>Yazı boyutu
-            <input type="range" id="yaziBoyut" min="1.5" max="9" value="4.2" step="0.1">
+            <input type="range" id="yaziBoyut" min="1.5" max="9" value="4.6" step="0.1">
           </label>
           <label>Yazı konumu
             <select id="yaziKonum">
@@ -55,7 +62,7 @@
             </select>
           </label>
           <label>Yazı rengi
-            <input type="color" id="yaziRenk" value="#8b1a1a">
+            <input type="color" id="yaziRenk" value="#d32f2f">
           </label>
         </div>
         <button id="indirBtn" class="ana-btn" type="button">PNG olarak indir</button>

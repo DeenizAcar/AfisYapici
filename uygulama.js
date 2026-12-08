@@ -9,7 +9,7 @@ const durum = {
   gun: null, cerceve: null, icerik: null, yazi: null,
   zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
   tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
-  yaziBoyut: 4.2, yaziKonum: "otomatik", yaziRenk: "#8b1a1a", font: "Dancing Script",
+  yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
   kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
   kaydedildi: true,                      // son afiş indirildi mi
   cikisIzni: false,
@@ -71,6 +71,76 @@ const FONTLAR = [
 const fontBul = (aile) => FONTLAR.find((f) => f.aile === aile) || FONTLAR[0];
 const fontYazisi = (f, boyut) => `${f.kalinlik} ${boyut}px "${f.aile}", system-ui, sans-serif`;
 
+// Rengi açar (oran > 0, beyaza doğru) ya da koyulaştırır (oran < 0, siyaha doğru)
+function tonla(hex, oran) {
+  const n = parseInt(hex.slice(1), 16);
+  const k = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
+    Math.round(oran >= 0 ? c + (255 - c) * oran : c * (1 + oran)));
+  return `rgb(${k.join(",")})`;
+}
+
+// Kabartmalı (3D) yazı: koyu derinlik katmanı, degrade ön yüz, parlama ve gölge.
+// beyazKenar: harflerin etrafına kalın beyaz kenar (çıkartma görünümü)
+function kabartmaYaz(ctx, satirlar, x, y0, ara, boyut, renk, beyazKenar) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const derinlik = Math.max(2, Math.round(boyut * 0.09));
+  const satirY = (i) => y0 + i * ara;
+  ctx.lineJoin = "round";
+
+  // 1) Beyaz kenar (derinlik dahil) + yere düşen gölge
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.45)";
+  ctx.shadowBlur = boyut * 0.25;
+  ctx.shadowOffsetY = boyut * 0.08;
+  if (beyazKenar) {
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = boyut * 0.24;
+    satirlar.forEach((s, i) => ctx.strokeText(s, x, satirY(i) + derinlik));
+    ctx.shadowColor = "transparent";
+    satirlar.forEach((s, i) => ctx.strokeText(s, x, satirY(i)));
+  } else {
+    ctx.fillStyle = tonla(renk, -0.65);
+    satirlar.forEach((s, i) => ctx.fillText(s, x, satirY(i) + derinlik));
+  }
+  ctx.restore();
+
+  // 2) Derinlik: alt alta koyu katmanlar
+  for (let d = derinlik; d >= 1; d--) {
+    ctx.fillStyle = tonla(renk, -0.55 + 0.25 * (1 - d / derinlik));
+    satirlar.forEach((s, i) => ctx.fillText(s, x, satirY(i) + d));
+  }
+
+  // 3) Ön yüz: ayrı tuvalde degrade + üstten parlama, sonra ana tuvale
+  const on = document.createElement("canvas");
+  on.width = W; on.height = H;
+  const o = on.getContext("2d");
+  o.font = ctx.font; o.textAlign = "center"; o.textBaseline = "middle";
+  satirlar.forEach((s, i) => {
+    const y = satirY(i);
+    const g = o.createLinearGradient(0, y - boyut * 0.5, 0, y + boyut * 0.5);
+    g.addColorStop(0, tonla(renk, 0.3));
+    g.addColorStop(0.45, renk);
+    g.addColorStop(1, tonla(renk, -0.25));
+    o.fillStyle = g;
+    o.fillText(s, x, y);
+  });
+  o.globalCompositeOperation = "source-atop";
+  satirlar.forEach((s, i) => {
+    const y = satirY(i);
+    const p = o.createLinearGradient(0, y - boyut * 0.5, 0, y);
+    p.addColorStop(0, "rgba(255,255,255,.6)");
+    p.addColorStop(0.5, "rgba(255,255,255,.2)");
+    p.addColorStop(1, "rgba(255,255,255,0)");
+    o.fillStyle = p;
+    o.fillRect(0, y - boyut * 0.6, W, boyut * 0.6);
+  });
+  o.globalCompositeOperation = "source-over";
+  o.strokeStyle = tonla(renk, -0.45);
+  o.lineWidth = Math.max(1, boyut * 0.018);
+  satirlar.forEach((s, i) => o.strokeText(s, x, satirY(i)));
+  ctx.drawImage(on, 0, 0);
+}
+
 function metinYaz(ctx, metin, W, H, ayar) {
   const f = fontBul(ayar.font);
   const boyut = Math.round(W * ayar.yaziBoyut / 100 * (f.carpan || 1));
@@ -88,7 +158,8 @@ function metinYaz(ctx, metin, W, H, ayar) {
     }
     satirlar.push(satir);
   }
-  const ara = boyut * 1.25;
+  const stil = ayar.yaziStil || "duz";
+  const ara = boyut * (stil === "duz" ? 1.25 : 1.32);
   const toplam = ara * satirlar.length;
   const ust = ALAN.y * H, alt = (ALAN.y + ALAN.h) * H;
   // "otomatik": içerik varsa altta, yoksa ortada
@@ -97,11 +168,15 @@ function metinYaz(ctx, metin, W, H, ayar) {
   const y0 = (konum === "ust" ? ust + ara / 2
     : konum === "orta" ? (ust + alt - toplam) / 2 + ara / 2
     : alt - toplam + ara / 2) + (ayar.ty || 0) * H;
-  ctx.fillStyle = ayar.yaziRenk;
-  ctx.shadowColor = "rgba(255,255,255,.8)";
-  ctx.shadowBlur = boyut * 0.3;
-  satirlar.forEach((s, i) => ctx.fillText(s, x, y0 + i * ara));
-  ctx.shadowColor = "transparent";
+  if (stil === "duz") {
+    ctx.fillStyle = ayar.yaziRenk;
+    ctx.shadowColor = "rgba(255,255,255,.8)";
+    ctx.shadowBlur = boyut * 0.3;
+    satirlar.forEach((s, i) => ctx.fillText(s, x, y0 + i * ara));
+    ctx.shadowColor = "transparent";
+  } else {
+    kabartmaYaz(ctx, satirlar, x, y0, ara, boyut, ayar.yaziRenk, stil === "kabartma-kenar");
+  }
   const genis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
   return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
 }
@@ -132,7 +207,7 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   return kutular;
 }
 
-const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.2, yaziKonum: "otomatik", yaziRenk: "#8b1a1a", font: FONTLAR[0].aile };
+const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma" };
 
 async function kucukResim(katmanlar) {
   const c = document.createElement("canvas");
@@ -240,6 +315,7 @@ function goster(adim) {
     $("ipucu").textContent = `Afişin üzerinde ${suruklenen.join(" ve ")} sürükleyerek taşıyabilirsin.`;
     $("zoom").value = Math.round(durum.zoom * 100);
     $("font").value = durum.font;
+    $("yaziStil").value = durum.yaziStil;
     $("yaziBoyut").value = durum.yaziBoyut;
     $("yaziKonum").value = durum.yaziKonum;
     $("yaziRenk").value = durum.yaziRenk;
@@ -318,6 +394,7 @@ $("yaziBoyut").addEventListener("input", (e) => { durum.yaziBoyut = +e.target.va
 // Konum listesinden seçim yapınca elle sürüklenmiş kayma sıfırlanır
 $("yaziKonum").addEventListener("change", (e) => { durum.yaziKonum = e.target.value; durum.tx = durum.ty = 0; degisti(); });
 $("yaziRenk").addEventListener("input", (e) => { durum.yaziRenk = e.target.value; degisti(); });
+$("yaziStil").addEventListener("change", (e) => { durum.yaziStil = e.target.value; degisti(); });
 $("font").addEventListener("change", (e) => { durum.font = e.target.value; degisti(); });
 for (const f of FONTLAR) $("font").append(new Option(f.ad, f.aile));
 // Fontları önceden yükle (Türkçe karakterlerle), ilk çizimde yedek font görünmesin

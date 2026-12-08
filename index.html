@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Afiş Yapıcı</title>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header class="ust">
+    <h1>Afiş Yapıcı</h1>
+    <ol class="adimlar" id="adimlar">
+      <li data-adim="0">Gün</li>
+      <li data-adim="1">Çerçeve</li>
+      <li data-adim="2">İçerik</li>
+      <li data-adim="3">Yazı</li>
+      <li data-adim="4">Afiş</li>
+    </ol>
+  </header>
+
+  <main>
+    <div class="baslik-satiri">
+      <button class="geri" id="geriBtn" type="button">← Geri</button>
+      <h2 id="adimBaslik"></h2>
+      <span class="secim-ozet" id="secimOzet"></span>
+    </div>
+
+    <section id="izgara" class="izgara"></section>
+
+    <section id="sonuc" class="sonuc" hidden>
+      <div class="tuval-kutu">
+        <canvas id="tuval"></canvas>
+        <p class="ipucu">İçeriği sürükleyerek kaydırabilirsin.</p>
+      </div>
+      <aside class="ayarlar">
+        <label>İçerik yakınlaştırma
+          <input type="range" id="zoom" min="100" max="300" value="100">
+        </label>
+        <div id="metinAyar">
+          <label>Yazı boyutu
+            <input type="range" id="yaziBoyut" min="2" max="14" value="6" step="0.5">
+          </label>
+          <label>Yazı konumu
+            <select id="yaziKonum">
+              <option value="ust">Üst</option>
+              <option value="orta">Orta</option>
+              <option value="alt" selected>Alt</option>
+            </select>
+          </label>
+          <label>Yazı rengi
+            <input type="color" id="yaziRenk" value="#ffffff">
+          </label>
+        </div>
+        <button id="indirBtn" class="ana-btn" type="button">PNG olarak indir</button>
+        <button id="degistirBtn" type="button">Yazıyı değiştir</button>
+        <button id="yeniBtn" type="button">Yeni afiş</button>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="onay">
+    <p id="onayMetin"></p>
+    <div class="dialog-btn">
+      <button id="onayHayir" type="button">Vazgeç</button>
+      <button id="onayEvet" class="ana-btn" type="button">Evet</button>
+    </div>
+  </dialog>
+
+  <script src="veri.js"></script>
+  <script src="uygulama.js"></script>
+</body>
+</html>

@@ -8,7 +8,9 @@ const durum = {
   adim: 0,
   gun: null, cerceve: null, icerik: null, yazi: null,
   zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
-  yaziBoyut: 3.4, yaziKonum: "otomatik", yaziRenk: "#8b1a1a",
+  tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
+  yaziBoyut: 4.2, yaziKonum: "otomatik", yaziRenk: "#8b1a1a", font: "Dancing Script",
+  kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
   kaydedildi: true,                      // son afiş indirildi mi
   cikisIzni: false,
 };
@@ -45,7 +47,9 @@ function icerikYerlestir(ctx, img, W, H, ayar, yaziVar) {
   const k = icerikKutusu(W, H, yaziVar);
   const s = Math.min(k.w / img.naturalWidth, k.h / img.naturalHeight) * ayar.zoom;
   const w = img.naturalWidth * s, h = img.naturalHeight * s;
-  ctx.drawImage(img, k.x + (k.w - w) / 2 + ayar.kx * W, k.y + (k.h - h) / 2 + ayar.ky * H, w, h);
+  const x = k.x + (k.w - w) / 2 + ayar.kx * W, y = k.y + (k.h - h) / 2 + ayar.ky * H;
+  ctx.drawImage(img, x, y, w, h);
+  return { x, y, w, h };
 }
 
 function sigdir(ctx, img, W, H) {
@@ -54,9 +58,23 @@ function sigdir(ctx, img, W, H) {
   ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
 }
 
+// Yazı fontları (Türkçe karakter destekli Google Fonts). index.html'deki font bağlantısıyla aynı olmalı.
+const FONTLAR = [
+  { ad: "El yazısı (Dancing Script)", aile: "Dancing Script", kalinlik: 700 },
+  { ad: "Zarif (Great Vibes)", aile: "Great Vibes", kalinlik: 400, carpan: 1.25 },
+  { ad: "Eğlenceli (Pacifico)", aile: "Pacifico", kalinlik: 400, carpan: 0.9 },
+  { ad: "Kalın el yazısı (Lobster)", aile: "Lobster", kalinlik: 400 },
+  { ad: "Sade el yazısı (Courgette)", aile: "Courgette", kalinlik: 400 },
+  { ad: "Klasik (Playfair Display)", aile: "Playfair Display", kalinlik: 700 },
+  { ad: "Modern (Montserrat)", aile: "Montserrat", kalinlik: 700 },
+];
+const fontBul = (aile) => FONTLAR.find((f) => f.aile === aile) || FONTLAR[0];
+const fontYazisi = (f, boyut) => `${f.kalinlik} ${boyut}px "${f.aile}", system-ui, sans-serif`;
+
 function metinYaz(ctx, metin, W, H, ayar) {
-  const boyut = Math.round(W * ayar.yaziBoyut / 100);
-  ctx.font = `700 ${boyut}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  const f = fontBul(ayar.font);
+  const boyut = Math.round(W * ayar.yaziBoyut / 100 * (f.carpan || 1));
+  ctx.font = fontYazisi(f, boyut);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const maxW = W * ALAN.w * 0.92;
@@ -75,14 +93,17 @@ function metinYaz(ctx, metin, W, H, ayar) {
   const ust = ALAN.y * H, alt = (ALAN.y + ALAN.h) * H;
   // "otomatik": içerik varsa altta, yoksa ortada
   const konum = ayar.yaziKonum === "otomatik" ? (ayar.icerikVar ? "alt" : "orta") : ayar.yaziKonum;
-  const y0 = konum === "ust" ? ust + ara / 2
+  const x = W / 2 + (ayar.tx || 0) * W;
+  const y0 = (konum === "ust" ? ust + ara / 2
     : konum === "orta" ? (ust + alt - toplam) / 2 + ara / 2
-    : alt - toplam + ara / 2;
+    : alt - toplam + ara / 2) + (ayar.ty || 0) * H;
   ctx.fillStyle = ayar.yaziRenk;
   ctx.shadowColor = "rgba(255,255,255,.8)";
   ctx.shadowBlur = boyut * 0.3;
-  satirlar.forEach((s, i) => ctx.fillText(s, W / 2, y0 + i * ara));
+  satirlar.forEach((s, i) => ctx.fillText(s, x, y0 + i * ara));
   ctx.shadowColor = "transparent";
+  const genis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
+  return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
 }
 
 async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
@@ -91,6 +112,9 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
     icerik ? yukle(icerik.dosya) : null,
     yazi && yazi.dosya ? yukle(yazi.dosya) : null,
   ]);
+  if (yazi?.metin) {
+    try { await document.fonts.load(fontYazisi(fontBul(ayar.font), 40), yazi.metin); } catch { /* yedek font kullanılır */ }
+  }
   const [W0, H0] = boyutAl(cImg);
   const olcek = hedefGenislik ? hedefGenislik / W0 : 1;
   const W = Math.round(W0 * olcek), H = Math.round(H0 * olcek);
@@ -100,13 +124,15 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
   // Katmanlar: çerçeve (arka plan) → içerik (ortadaki alanda) → yazı
+  const kutular = {};
   if (cImg) ctx.drawImage(cImg, 0, 0, W, H);
-  if (iImg) icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
+  if (iImg) kutular.icerik = icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
   if (yImg) sigdir(ctx, yImg, W, H);
-  else if (yazi && yazi.metin) metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
+  else if (yazi && yazi.metin) kutular.yazi = metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
+  return kutular;
 }
 
-const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, yaziBoyut: 3.4, yaziKonum: "otomatik", yaziRenk: "#8b1a1a" };
+const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.2, yaziKonum: "otomatik", yaziRenk: "#8b1a1a", font: FONTLAR[0].aile };
 
 async function kucukResim(katmanlar) {
   const c = document.createElement("canvas");
@@ -208,8 +234,12 @@ function goster(adim) {
     }
   } else {
     $("metinAyar").hidden = !durum.yazi?.metin;
-    $("zoomAyar").hidden = $("ipucu").hidden = !durum.icerik;
+    $("zoomAyar").hidden = !durum.icerik;
+    const suruklenen = [durum.icerik && "içeriği", durum.yazi?.metin && "yazıyı"].filter(Boolean);
+    $("ipucu").hidden = !suruklenen.length;
+    $("ipucu").textContent = `Afişin üzerinde ${suruklenen.join(" ve ")} sürükleyerek taşıyabilirsin.`;
     $("zoom").value = Math.round(durum.zoom * 100);
+    $("font").value = durum.font;
     $("yaziBoyut").value = durum.yaziBoyut;
     $("yaziKonum").value = durum.yaziKonum;
     $("yaziRenk").value = durum.yaziRenk;
@@ -220,14 +250,14 @@ function goster(adim) {
 
 function yaziSec(y) {
   durum.yazi = y;
-  durum.zoom = 1; durum.kx = 0; durum.ky = 0;
+  durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.tx = 0; durum.ty = 0;
   durum.kaydedildi = false;
   ilerle(4);
 }
 
 let cizimSirasi = Promise.resolve();
 function afisiCiz() {
-  cizimSirasi = cizimSirasi.then(() => ciz($("tuval"), durum, durum)).catch((e) => alert(e.message));
+  cizimSirasi = cizimSirasi.then(() => ciz($("tuval"), durum, durum)).then((k) => (durum.kutular = k)).catch((e) => alert(e.message));
 }
 
 // ---------- onay penceresi ----------
@@ -285,23 +315,40 @@ window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnVal
 function degisti() { durum.kaydedildi = false; afisiCiz(); }
 $("zoom").addEventListener("input", (e) => { durum.zoom = e.target.value / 100; degisti(); });
 $("yaziBoyut").addEventListener("input", (e) => { durum.yaziBoyut = +e.target.value; degisti(); });
-$("yaziKonum").addEventListener("change", (e) => { durum.yaziKonum = e.target.value; degisti(); });
+// Konum listesinden seçim yapınca elle sürüklenmiş kayma sıfırlanır
+$("yaziKonum").addEventListener("change", (e) => { durum.yaziKonum = e.target.value; durum.tx = durum.ty = 0; degisti(); });
 $("yaziRenk").addEventListener("input", (e) => { durum.yaziRenk = e.target.value; degisti(); });
+$("font").addEventListener("change", (e) => { durum.font = e.target.value; degisti(); });
+for (const f of FONTLAR) $("font").append(new Option(f.ad, f.aile));
+// Fontları önceden yükle (Türkçe karakterlerle), ilk çizimde yedek font görünmesin
+for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİĞÜŞÖÇ Aa").catch(() => {});
 
-// İçeriği sürükleyerek kaydırma
+// İçeriği / yazıyı sürükleyerek taşıma: tıklanan yerde yazı varsa yazı, yoksa içerik taşınır
 (() => {
   const t = $("tuval");
-  let son = null;
-  t.addEventListener("pointerdown", (e) => { if (!durum.icerik) return; son = [e.clientX, e.clientY]; t.setPointerCapture(e.pointerId); t.classList.add("suruk"); });
-  t.addEventListener("pointermove", async (e) => {
-    if (!son || !durum.icerik) return;
+  let son = null, hedef = null;
+  const icinde = (k, x, y, pay) => k && x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
+  t.addEventListener("pointerdown", (e) => {
     const r = t.getBoundingClientRect();
-    durum.kx = Math.max(-0.5, Math.min(0.5, durum.kx + (e.clientX - son[0]) / r.width));
-    durum.ky = Math.max(-0.5, Math.min(0.5, durum.ky + (e.clientY - son[1]) / r.height));
+    const x = (e.clientX - r.left) * (t.width / r.width), y = (e.clientY - r.top) * (t.height / r.height);
+    const pay = t.width * 0.01;
+    hedef = icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
+    if (!hedef) return;
+    son = [e.clientX, e.clientY];
+    t.setPointerCapture(e.pointerId);
+    t.classList.add("suruk");
+  });
+  t.addEventListener("pointermove", (e) => {
+    if (!son) return;
+    const r = t.getBoundingClientRect();
+    const dx = (e.clientX - son[0]) / r.width, dy = (e.clientY - son[1]) / r.height;
+    const sinirla = (v) => Math.max(-0.5, Math.min(0.5, v));
+    if (hedef === "yazi") { durum.tx = sinirla(durum.tx + dx); durum.ty = sinirla(durum.ty + dy); }
+    else { durum.kx = sinirla(durum.kx + dx); durum.ky = sinirla(durum.ky + dy); }
     son = [e.clientX, e.clientY];
     degisti();
   });
-  const bitir = () => { son = null; t.classList.remove("suruk"); };
+  const bitir = () => { son = null; hedef = null; t.classList.remove("suruk"); };
   t.addEventListener("pointerup", bitir);
   t.addEventListener("pointercancel", bitir);
 })();

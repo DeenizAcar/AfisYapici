@@ -10,7 +10,7 @@ Her gün `gunler/` altında bir klasördür. Baştaki numara sadece sıralama i�
 ```
 gunler/
   01 Yılbaşı/
-    cerceveler/   -> çerçeve PNG'leri (ortası şeffaf)
+    cerceveler/   -> çerçeve / arka plan görselleri (ortası boş, JPG veya PNG)
     icerikler/    -> çerçevenin içine girecek görseller (JPG/PNG)
     yazilar/      -> şeffaf PNG yazılar  veya  düz metin için .txt dosyaları
   02 Sevgililer Günü/
@@ -18,7 +18,8 @@ gunler/
 ```
 
 - Dosya adı sitede isim olarak gösterilir (`03 Kar Taneleri.png` → "Kar Taneleri"). Sadece numara verirseniz (`3.png`) "Çerçeve 3" yazar.
-- Katman sırası: **içerik (en altta) → çerçeve → yazı (en üstte)**. Afişin boyutu çerçevenin boyutudur, içerik bu alanı dolduracak şekilde yerleşir.
+- Katman sırası: **çerçeve (arka plan) → içerik → yazı**. Afişin boyutu çerçevenin boyutudur. İçerik ve yazı çerçevenin ortasındaki boş alana yerleşir
+  (içerik üstte, yazı altta; içerik seçilmezse yazı ortalanır). İçerik sürüklenip büyütülüp küçültülebilir.
 - Yazı PNG ise çerçeveyle aynı boyutta, şeffaf arka planlı olmalıdır. `.txt` ise site yazıyı kendisi basar; boyut, konum ve renk ayarlanabilir.
 
 Dosyaları ekledikten sonra:

@@ -7,8 +7,8 @@ const $ = (id) => document.getElementById(id);
 const durum = {
   adim: 0,
   gun: null, cerceve: null, icerik: null, yazi: null,
-  zoom: 1, kx: 0, ky: 0,                 // içerik yakınlaştırma / kaydırma (0..1 arası merkez kayması)
-  yaziBoyut: 6, yaziKonum: "alt", yaziRenk: "#ffffff",
+  zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
+  yaziBoyut: 3.4, yaziKonum: "otomatik", yaziRenk: "#8b1a1a",
   kaydedildi: true,                      // son afiş indirildi mi
   cikisIzni: false,
 };
@@ -32,11 +32,20 @@ function boyutAl(cerceveImg) {
   return cerceveImg ? [cerceveImg.naturalWidth || 1080, cerceveImg.naturalHeight || 1080] : [1080, 1080];
 }
 
-function kapla(ctx, img, W, H, zoom, kx, ky) {
-  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * zoom;
+// Çerçevenin ortasındaki boş alan (oran olarak). İçerik ve yazı bu alana yerleşir.
+const ALAN = { x: 0.2, y: 0.16, w: 0.6, h: 0.68 };
+
+// İçerik kutusu: yazı varsa alanın üst kısmı, yoksa tamamı
+function icerikKutusu(W, H, yaziVar) {
+  const h = ALAN.h * (yaziVar ? 0.6 : 1);
+  return { x: ALAN.x * W, y: ALAN.y * H, w: ALAN.w * W, h: h * H };
+}
+
+function icerikYerlestir(ctx, img, W, H, ayar, yaziVar) {
+  const k = icerikKutusu(W, H, yaziVar);
+  const s = Math.min(k.w / img.naturalWidth, k.h / img.naturalHeight) * ayar.zoom;
   const w = img.naturalWidth * s, h = img.naturalHeight * s;
-  const fazlaX = (w - W) / 2, fazlaY = (h - H) / 2;
-  ctx.drawImage(img, -fazlaX + kx * fazlaX, -fazlaY + ky * fazlaY, w, h);
+  ctx.drawImage(img, k.x + (k.w - w) / 2 + ayar.kx * W, k.y + (k.h - h) / 2 + ayar.ky * H, w, h);
 }
 
 function sigdir(ctx, img, W, H) {
@@ -50,7 +59,7 @@ function metinYaz(ctx, metin, W, H, ayar) {
   ctx.font = `700 ${boyut}px system-ui, "Segoe UI", Roboto, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const maxW = W * 0.84;
+  const maxW = W * ALAN.w * 0.92;
   const satirlar = [];
   for (const paragraf of metin.split(/\n/)) {
     let satir = "";
@@ -63,12 +72,15 @@ function metinYaz(ctx, metin, W, H, ayar) {
   }
   const ara = boyut * 1.25;
   const toplam = ara * satirlar.length;
-  let y0 = ayar.yaziKonum === "ust" ? H * 0.14 : ayar.yaziKonum === "orta" ? (H - toplam) / 2 + ara / 2 : H * 0.86 - toplam + ara / 2;
-  if (ayar.yaziKonum === "ust") y0 += ara / 2;
+  const ust = ALAN.y * H, alt = (ALAN.y + ALAN.h) * H;
+  // "otomatik": içerik varsa altta, yoksa ortada
+  const konum = ayar.yaziKonum === "otomatik" ? (ayar.icerikVar ? "alt" : "orta") : ayar.yaziKonum;
+  const y0 = konum === "ust" ? ust + ara / 2
+    : konum === "orta" ? (ust + alt - toplam) / 2 + ara / 2
+    : alt - toplam + ara / 2;
   ctx.fillStyle = ayar.yaziRenk;
-  ctx.shadowColor = "rgba(0,0,0,.55)";
-  ctx.shadowBlur = boyut * 0.35;
-  ctx.shadowOffsetY = boyut * 0.06;
+  ctx.shadowColor = "rgba(255,255,255,.8)";
+  ctx.shadowBlur = boyut * 0.3;
   satirlar.forEach((s, i) => ctx.fillText(s, W / 2, y0 + i * ara));
   ctx.shadowColor = "transparent";
 }
@@ -85,13 +97,16 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, W, H);
-  if (iImg) kapla(ctx, iImg, W, H, ayar.zoom, ayar.kx, ayar.ky);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  // Katmanlar: çerçeve (arka plan) → içerik (ortadaki alanda) → yazı
   if (cImg) ctx.drawImage(cImg, 0, 0, W, H);
+  if (iImg) icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
   if (yImg) sigdir(ctx, yImg, W, H);
-  else if (yazi && yazi.metin) metinYaz(ctx, yazi.metin, W, H, ayar);
+  else if (yazi && yazi.metin) metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
 }
 
-const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, yaziBoyut: 6, yaziKonum: "alt", yaziRenk: "#ffffff" };
+const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, yaziBoyut: 3.4, yaziKonum: "otomatik", yaziRenk: "#8b1a1a" };
 
 async function kucukResim(katmanlar) {
   const c = document.createElement("canvas");
@@ -152,7 +167,7 @@ function goster(adim) {
     li.classList.toggle("aktif", n === adim);
     li.classList.toggle("bitti", n < adim);
   });
-  const ozet = [durum.gun, durum.cerceve, durum.icerik].slice(0, adim).filter(Boolean).map((x) => x.ad);
+  const ozet = [durum.gun, durum.cerceve, durum.icerik || (adim > 2 && { ad: "İçeriksiz" })].slice(0, adim).filter(Boolean).map((x) => x.ad);
   $("secimOzet").textContent = ozet.join(" › ");
 
   if (adim === 0) {
@@ -173,7 +188,11 @@ function goster(adim) {
     for (const c of l) izgara.append(kart({ ust: resimEl(c.dosya), ad: c.ad, sec: () => { durum.cerceve = c; ilerle(2); } }));
   } else if (adim === 2) {
     const l = durum.gun.icerikler;
-    if (!l.length) izgara.append(bosMesaj(`Bu gün için içerik yok. Görselleri ${klasorYolu("icerikler")} klasörüne koyun.`));
+    const yok = document.createElement("div");
+    yok.className = "metin-onizleme";
+    yok.textContent = "İçerik olmadan devam et";
+    izgara.append(kart({ ust: yok, ad: "İçeriksiz", alt: "Sadece çerçeve ve yazı", sec: () => { durum.icerik = null; ilerle(3); } }));
+    if (!l.length) izgara.append(bosMesaj(`Bu gün için henüz içerik görseli yok. Görselleri ${klasorYolu("icerikler")} klasörüne koyun.`));
     for (const i of l) {
       const img = resimEl();
       izgara.append(kart({ ust: img, ad: i.ad, sec: () => { durum.icerik = i; ilerle(3); } }));
@@ -189,6 +208,7 @@ function goster(adim) {
     }
   } else {
     $("metinAyar").hidden = !durum.yazi?.metin;
+    $("zoomAyar").hidden = $("ipucu").hidden = !durum.icerik;
     $("zoom").value = Math.round(durum.zoom * 100);
     $("yaziBoyut").value = durum.yaziBoyut;
     $("yaziKonum").value = durum.yaziKonum;
@@ -272,18 +292,13 @@ $("yaziRenk").addEventListener("input", (e) => { durum.yaziRenk = e.target.value
 (() => {
   const t = $("tuval");
   let son = null;
-  t.addEventListener("pointerdown", (e) => { son = [e.clientX, e.clientY]; t.setPointerCapture(e.pointerId); t.classList.add("suruk"); });
+  t.addEventListener("pointerdown", (e) => { if (!durum.icerik) return; son = [e.clientX, e.clientY]; t.setPointerCapture(e.pointerId); t.classList.add("suruk"); });
   t.addEventListener("pointermove", async (e) => {
     if (!son || !durum.icerik) return;
     const r = t.getBoundingClientRect();
-    const img = await yukle(durum.icerik.dosya);
-    const W = t.width, H = t.height;
-    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * durum.zoom;
-    const fazlaX = (img.naturalWidth * s - W) / 2, fazlaY = (img.naturalHeight * s - H) / 2;
-    const dx = (e.clientX - son[0]) * (W / r.width), dy = (e.clientY - son[1]) * (H / r.height);
+    durum.kx = Math.max(-0.5, Math.min(0.5, durum.kx + (e.clientX - son[0]) / r.width));
+    durum.ky = Math.max(-0.5, Math.min(0.5, durum.ky + (e.clientY - son[1]) / r.height));
     son = [e.clientX, e.clientY];
-    if (fazlaX > 0.5) durum.kx = Math.max(-1, Math.min(1, durum.kx + dx / fazlaX));
-    if (fazlaY > 0.5) durum.ky = Math.max(-1, Math.min(1, durum.ky + dy / fazlaY));
     degisti();
   });
   const bitir = () => { son = null; t.classList.remove("suruk"); };
@@ -294,7 +309,7 @@ $("yaziRenk").addEventListener("input", (e) => { durum.yaziRenk = e.target.value
 // İndirme
 $("indirBtn").addEventListener("click", async () => {
   await cizimSirasi;
-  const ad = [durum.gun, durum.cerceve, durum.icerik, durum.yazi].map((x) => x.ad).join("_")
+  const ad = [durum.gun, durum.cerceve, durum.icerik, durum.yazi].filter(Boolean).map((x) => x.ad).join("_")
     .replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-");
   $("tuval").toBlob((blob) => {
     const a = document.createElement("a");

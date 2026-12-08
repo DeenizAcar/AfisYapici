@@ -30,25 +30,26 @@
     <section id="sonuc" class="sonuc" hidden>
       <div class="tuval-kutu">
         <canvas id="tuval"></canvas>
-        <p class="ipucu">İçeriği sürükleyerek kaydırabilirsin.</p>
+        <p class="ipucu" id="ipucu">İçeriği sürükleyerek kaydırabilirsin.</p>
       </div>
       <aside class="ayarlar">
-        <label>İçerik yakınlaştırma
-          <input type="range" id="zoom" min="100" max="300" value="100">
+        <label id="zoomAyar">İçerik boyutu
+          <input type="range" id="zoom" min="30" max="200" value="100">
         </label>
         <div id="metinAyar">
           <label>Yazı boyutu
-            <input type="range" id="yaziBoyut" min="2" max="14" value="6" step="0.5">
+            <input type="range" id="yaziBoyut" min="1.5" max="7" value="3.4" step="0.1">
           </label>
           <label>Yazı konumu
             <select id="yaziKonum">
+              <option value="otomatik" selected>Otomatik</option>
               <option value="ust">Üst</option>
               <option value="orta">Orta</option>
-              <option value="alt" selected>Alt</option>
+              <option value="alt">Alt</option>
             </select>
           </label>
           <label>Yazı rengi
-            <input type="color" id="yaziRenk" value="#ffffff">
+            <input type="color" id="yaziRenk" value="#8b1a1a">
           </label>
         </div>
         <button id="indirBtn" class="ana-btn" type="button">PNG olarak indir</button>

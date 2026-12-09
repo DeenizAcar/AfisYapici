@@ -486,11 +486,32 @@ for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİ�
   t.addEventListener("pointercancel", bitir);
 })();
 
+function dosyaAdi() {
+  return [durum.gun, durum.cerceve, durum.icerik, durum.yazi].filter(Boolean).map((x) => x.ad).join("_")
+    .replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-");
+}
+
+// Paylaşma (telefonun paylaş menüsü). Tarayıcı dosya paylaşamıyorsa buton gizlenir.
+const paylasilabilir = !!navigator.canShare?.({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
+$("paylasBtn").hidden = !paylasilabilir;
+$("paylasBtn").addEventListener("click", async () => {
+  await cizimSirasi;
+  // Dosya eşzamanlı hazırlanır: iPhone, paylaş menüsünü ancak dokunuşun hemen ardından açar
+  const veri = atob($("tuval").toDataURL("image/jpeg", 0.93).split(",")[1]);
+  const bayt = Uint8Array.from(veri, (c) => c.charCodeAt(0));
+  const dosya = new File([bayt], dosyaAdi() + ".jpg", { type: "image/jpeg" });
+  try {
+    await navigator.share({ files: [dosya] });
+    durum.kaydedildi = true;
+  } catch (e) {
+    if (e.name !== "AbortError") alert("Paylaşılamadı. Afişi indirip elle paylaşabilirsin.");
+  }
+});
+
 // İndirme
 $("indirBtn").addEventListener("click", async () => {
   await cizimSirasi;
-  const ad = [durum.gun, durum.cerceve, durum.icerik, durum.yazi].filter(Boolean).map((x) => x.ad).join("_")
-    .replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-");
+  const ad = dosyaAdi();
   $("tuval").toBlob((blob) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

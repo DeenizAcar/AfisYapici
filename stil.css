@@ -58,7 +58,7 @@ button {
 button:hover { border-color: var(--soluk); }
 .ana-btn { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 600; }
 .ana-btn:hover { filter: brightness(1.08); border-color: var(--vurgu); }
-.geri[hidden] { display: none; }
+.geri[hidden], #paylasBtn[hidden] { display: none; }
 
 .izgara {
   display: grid; gap: 16px;

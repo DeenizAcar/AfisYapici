@@ -321,6 +321,12 @@ window.AFIS_VERI = {
           "metin": "Yeni yılda da tüm yolculuğunuz başarı, mutluluk ve güzel sürprizlerle dolu olsun."
         }
       ]
+    },
+    {
+      "ad": "Cuma",
+      "cerceveler": [],
+      "icerikler": [],
+      "yazilar": []
     }
   ]
 };

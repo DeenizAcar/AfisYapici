@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 const durum = {
   adim: 0,
   gun: null, cerceve: null, icerik: null, yazi: null,
+  metin: "",                             // seçilen yazının son sayfada elle düzenlenmiş hali
   zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
   tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
   yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
@@ -181,8 +182,17 @@ function metinYaz(ctx, metin, W, H, ayar) {
   return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
 }
 
+// Her afişin sağ altında sabit duran logo (sürüklenemez, en üst katman)
+const LOGO = { dosya: "logo.png", genislik: 0.21, bosluk: 0.015 };
+
+function logoCiz(ctx, img, W, H) {
+  const w = W * LOGO.genislik, h = w * img.naturalHeight / img.naturalWidth, p = W * LOGO.bosluk;
+  ctx.drawImage(img, W - w - p, H - h - p, w, h);
+}
+
 async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
-  const [cImg, iImg, yImg] = await Promise.all([
+  const [lImg, cImg, iImg, yImg] = await Promise.all([
+    yukle(LOGO.dosya),
     cerceve ? yukle(cerceve.dosya) : null,
     icerik ? yukle(icerik.dosya) : null,
     yazi && yazi.dosya ? yukle(yazi.dosya) : null,
@@ -198,12 +208,13 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
-  // Katmanlar: çerçeve (arka plan) → içerik (ortadaki alanda) → yazı
+  // Katmanlar: çerçeve (arka plan) → içerik (ortadaki alanda) → yazı → logo
   const kutular = {};
   if (cImg) ctx.drawImage(cImg, 0, 0, W, H);
   if (iImg) kutular.icerik = icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
   if (yImg) sigdir(ctx, yImg, W, H);
   else if (yazi && yazi.metin) kutular.yazi = metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
+  logoCiz(ctx, lImg, W, H);
   return kutular;
 }
 
@@ -286,7 +297,11 @@ function goster(adim) {
   } else if (adim === 1) {
     const l = durum.gun.cerceveler;
     if (!l.length) izgara.append(bosMesaj(`Bu gün için çerçeve yok. PNG dosyalarını ${klasorYolu("cerceveler")} klasörüne koyun.`));
-    for (const c of l) izgara.append(kart({ ust: resimEl(c.dosya), ad: c.ad, sec: () => { durum.cerceve = c; ilerle(2); } }));
+    for (const c of l) {
+      const img = resimEl();
+      izgara.append(kart({ ust: img, ad: c.ad, sec: () => { durum.cerceve = c; ilerle(2); } }));
+      kucukResim({ cerceve: c }).then((u) => (img.src = u)).catch(() => (img.src = c.dosya));
+    }
   } else if (adim === 2) {
     const l = durum.gun.icerikler;
     const yok = document.createElement("div");
@@ -308,9 +323,11 @@ function goster(adim) {
       kucukResim({ cerceve: durum.cerceve, icerik: durum.icerik, yazi: y }).then((u) => (img.src = u));
     }
   } else {
-    $("metinAyar").hidden = !durum.yazi?.metin;
+    const metinli = durum.yazi?.metin !== undefined;   // .txt yazılar düzenlenebilir
+    $("metinAyar").hidden = !metinli;
+    $("metin").value = durum.metin;
     $("zoomAyar").hidden = !durum.icerik;
-    const suruklenen = [durum.icerik && "içeriği", durum.yazi?.metin && "yazıyı"].filter(Boolean);
+    const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı"].filter(Boolean);
     $("ipucu").hidden = !suruklenen.length;
     $("ipucu").textContent = `Afişin üzerinde ${suruklenen.join(" ve ")} sürükleyerek taşıyabilirsin.`;
     $("zoom").value = Math.round(durum.zoom * 100);
@@ -326,14 +343,23 @@ function goster(adim) {
 
 function yaziSec(y) {
   durum.yazi = y;
+  durum.metin = y.metin || "";
   durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.tx = 0; durum.ty = 0;
   durum.kaydedildi = false;
   ilerle(4);
 }
 
 let cizimSirasi = Promise.resolve();
+let cizimBekliyor = false;
+// Sırada bekleyen bir çizim varsa yenisi eklenmez; o çizim en güncel durumu okur (yazarken takılmasın)
 function afisiCiz() {
-  cizimSirasi = cizimSirasi.then(() => ciz($("tuval"), durum, durum)).then((k) => (durum.kutular = k)).catch((e) => alert(e.message));
+  if (cizimBekliyor) return;
+  cizimBekliyor = true;
+  cizimSirasi = cizimSirasi.then(() => {
+    cizimBekliyor = false;
+    const yazi = durum.yazi?.metin !== undefined ? { ...durum.yazi, metin: durum.metin } : durum.yazi;
+    return ciz($("tuval"), { cerceve: durum.cerceve, icerik: durum.icerik, yazi }, durum);
+  }).then((k) => (durum.kutular = k)).catch((e) => alert(e.message));
 }
 
 // ---------- onay penceresi ----------
@@ -389,6 +415,7 @@ window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnVal
 
 // ---------- afiş ayarları ----------
 function degisti() { durum.kaydedildi = false; afisiCiz(); }
+$("metin").addEventListener("input", (e) => { durum.metin = e.target.value; degisti(); });
 $("zoom").addEventListener("input", (e) => { durum.zoom = e.target.value / 100; degisti(); });
 $("yaziBoyut").addEventListener("input", (e) => { durum.yaziBoyut = +e.target.value; degisti(); });
 // Konum listesinden seçim yapınca elle sürüklenmiş kayma sıfırlanır

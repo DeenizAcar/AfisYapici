@@ -25,7 +25,11 @@ body {
   background: var(--zemin);
   color: var(--metin);
 }
-button, select, input { font: inherit; }
+button, select, input, textarea { font: inherit; }
+textarea {
+  width: 100%; resize: vertical; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--cizgi); background: var(--zemin); color: var(--metin);
+}
 
 .ust {
   display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; justify-content: space-between;

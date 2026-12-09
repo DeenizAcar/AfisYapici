@@ -145,23 +145,35 @@ function kabartmaYaz(ctx, satirlar, x, y0, ara, boyut, renk, beyazKenar) {
 
 function metinYaz(ctx, metin, W, H, ayar) {
   const f = fontBul(ayar.font);
-  const boyut = Math.round(W * ayar.yaziBoyut / 100 * (f.carpan || 1));
-  ctx.font = fontYazisi(f, boyut);
+  const stil = ayar.yaziStil || "duz";
+  const aralik = stil === "duz" ? 1.25 : 1.32;
+  const maxW = W * ALAN.w * 0.92;
+  // Verilen harf boyutunda metni satırlara böler
+  const sar = (b) => {
+    ctx.font = fontYazisi(f, b);
+    const satirlar = [];
+    for (const paragraf of metin.split(/\n/)) {
+      let satir = "";
+      for (const kelime of paragraf.split(/\s+/).filter(Boolean)) {
+        const dene = satir ? satir + " " + kelime : kelime;
+        if (ctx.measureText(dene).width > maxW && satir) { satirlar.push(satir); satir = kelime; }
+        else satir = dene;
+      }
+      satirlar.push(satir);
+    }
+    return satirlar;
+  };
+  // Uzun yazı kendine ayrılan yüksekliğe sığacak kadar küçültülür (varsayılan boyuta göre ölçülür,
+  // böylece "Yazı boyutu" ayarı yine orantılı çalışır)
+  const temel = W * VARSAYILAN_AYAR.yaziBoyut / 100 * (f.carpan || 1);
+  const enFazla = H * ALAN.h * (ayar.icerikVar ? 0.42 : 0.9);
+  let k = 1;
+  while (k > 0.55 && sar(temel * k).length * temel * k * aralik > enFazla) k -= 0.05;
+  const boyut = Math.round(W * ayar.yaziBoyut / 100 * (f.carpan || 1) * k);
+  const satirlar = sar(boyut);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const maxW = W * ALAN.w * 0.92;
-  const satirlar = [];
-  for (const paragraf of metin.split(/\n/)) {
-    let satir = "";
-    for (const kelime of paragraf.split(/\s+/).filter(Boolean)) {
-      const dene = satir ? satir + " " + kelime : kelime;
-      if (ctx.measureText(dene).width > maxW && satir) { satirlar.push(satir); satir = kelime; }
-      else satir = dene;
-    }
-    satirlar.push(satir);
-  }
-  const stil = ayar.yaziStil || "duz";
-  const ara = boyut * (stil === "duz" ? 1.25 : 1.32);
+  const ara = boyut * aralik;
   const toplam = ara * satirlar.length;
   const ust = ALAN.y * H, alt = (ALAN.y + ALAN.h) * H;
   // "otomatik": içerik varsa altta, yoksa ortada

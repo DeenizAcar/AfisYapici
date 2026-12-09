@@ -436,7 +436,168 @@ window.AFIS_VERI = {
           "dosya": "gunler/02%20Cuma/icerikler/19%20Huzur%20Dolu%20Cumalar.webp"
         }
       ],
-      "yazilar": []
+      "yazilar": [
+        {
+          "ad": "Yazı 1",
+          "metin": "Hayırlı cumalar! Gönlünüz huzurla, eviniz bereketle dolsun."
+        },
+        {
+          "ad": "Yazı 2",
+          "metin": "Cumanız mübarek, gününüz aydın, gönlünüz ferah olsun."
+        },
+        {
+          "ad": "Yazı 3",
+          "metin": "Yeni bir hafta sonuna girerken kalbinize ferahlık, adımlarınıza bereket dilerim. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 4",
+          "metin": "Mesafeler uzak olsa da dualarımız bir, gönüllerimiz birdir. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 5",
+          "metin": "Allah'tan hastalarımıza şifa, dertlilerimize deva ve işlerimize kolaylık dilerim; hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 6",
+          "metin": "Rabbim kalbinizden geçen hayırlı dilekleri kabul etsin ve sizleri sevdiklerinizle iyilikte buluştursun. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 7",
+          "metin": "Allah'ım bizleri affet, kalplerimizi kinden ve kırgınlıktan arındır. Cumamız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 8",
+          "metin": "Hayatımıza anlam katan sevdiklerimizle birlikte nice huzurlu cumalara ulaşmak dileğiyle, hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 9",
+          "metin": "Canım ailem, Rabbim sağlık ve huzurumuzu daim eylesin; cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 10",
+          "metin": "Bu mübarek gün gönlünüze sükûnet, hanenize neşe getirsin. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 11",
+          "metin": "Duanız kabul, gönlünüz hoş, yolunuz açık olsun. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 12",
+          "metin": "Güzel niyetlerinizin güzel sonuçlara kavuştuğu bir cuma dileriz."
+        },
+        {
+          "ad": "Yazı 13",
+          "metin": "Cumanın bereketi sofranıza, huzuru kalbinize yerleşsin."
+        },
+        {
+          "ad": "Yazı 14",
+          "metin": "İyiliğin çoğaldığı, kalplerin yumuşadığı bir gün olsun. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 15",
+          "metin": "Rahmet kapılarının ardına kadar açıldığı nice cumalar dileriz."
+        },
+        {
+          "ad": "Yazı 16",
+          "metin": "Gününüz nurlu, işiniz kolay, kazancınız bereketli olsun. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 17",
+          "metin": "Şükrünüz bol, derdiniz az, huzurunuz daim olsun. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 18",
+          "metin": "Rabbim bizleri doğruluktan ve iyilikten ayırmasın. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 19",
+          "metin": "Allah'ım, ülkemize huzur, evlerimize bereket, kalplerimize merhamet ver. Âmin."
+        },
+        {
+          "ad": "Yazı 20",
+          "metin": "Edilen her duanın karşılık bulduğu bir cuma olmasını dileriz."
+        },
+        {
+          "ad": "Yazı 21",
+          "metin": "Rabbim darda kalanlara ferahlık, yolda olanlara selamet versin. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 22",
+          "metin": "Sabrımız güç, şükrümüz huzur, duamız umut olsun. Cumamız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 23",
+          "metin": "Allah emeklerinizi zayi etmesin, alın terinizi bereketlendirsin. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 24",
+          "metin": "Rabbim sevdiklerimizi her türlü kazadan ve beladan korusun. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 25",
+          "metin": "Gönlünüzden geçen hayırlıysa kolaylıkla sizin olsun. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 26",
+          "metin": "Sofranızda birlik, evinizde muhabbet eksik olmasın. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 27",
+          "metin": "Annelerimize, babalarımıza sağlıklı ve uzun ömürler dileriz. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 28",
+          "metin": "Dostlukların tazelendiği, kırgınlıkların unutulduğu bir cuma olsun."
+        },
+        {
+          "ad": "Yazı 29",
+          "metin": "Uzaktaki sevdiklerimize selam, yanımızdakilere sevgiyle. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 30",
+          "metin": "Çocuklarımızın yüzünün hep güldüğü güzel günlere. Cumanız mübarek olsun."
+        },
+        {
+          "ad": "Yazı 31",
+          "metin": "Değerli müşterilerimizin ve iş ortaklarımızın cumasını kutlar, bereketli kazançlar dileriz."
+        },
+        {
+          "ad": "Yazı 32",
+          "metin": "Bizi tercih eden tüm dostlarımıza huzurlu ve bereketli cumalar dileriz."
+        },
+        {
+          "ad": "Yazı 33",
+          "metin": "Yolunuz açık, yolculuğunuz güvenli olsun. Hayırlı cumalar."
+        },
+        {
+          "ad": "Yazı 34",
+          "metin": "Direksiyon başındaki tüm dostlarımıza kazasız yollar ve hayırlı cumalar dileriz."
+        },
+        {
+          "ad": "Yazı 35",
+          "metin": "Haftanın yorgunluğunu huzura bırakan güzel bir cuma dileriz."
+        },
+        {
+          "ad": "Yazı 36",
+          "metin": "Hayırlı Cumalar"
+        },
+        {
+          "ad": "Yazı 37",
+          "metin": "Cumanız Mübarek Olsun"
+        },
+        {
+          "ad": "Yazı 38",
+          "metin": "Huzurlu ve Bereketli Cumalar"
+        },
+        {
+          "ad": "Yazı 39",
+          "metin": "Dualarda Buluşalım\nHayırlı Cumalar"
+        },
+        {
+          "ad": "Yazı 40",
+          "metin": "Selam ve Dua ile\nHayırlı Cumalar"
+        }
+      ]
     }
   ]
 };

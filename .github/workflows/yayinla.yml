@@ -28,5 +28,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # Yüklenen paket GitHub API'de hemen görünmeyebiliyor; kısa bekle
+      - run: sleep 30
       - id: deploy
         uses: actions/deploy-pages@v4

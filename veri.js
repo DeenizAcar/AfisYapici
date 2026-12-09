@@ -358,7 +358,84 @@ window.AFIS_VERI = {
           "dosya": "gunler/02%20Cuma/cerceveler/08.webp"
         }
       ],
-      "icerikler": [],
+      "icerikler": [
+        {
+          "ad": "İçerik 1",
+          "dosya": "gunler/02%20Cuma/icerikler/01.webp"
+        },
+        {
+          "ad": "İçerik 2",
+          "dosya": "gunler/02%20Cuma/icerikler/02.webp"
+        },
+        {
+          "ad": "İçerik 3",
+          "dosya": "gunler/02%20Cuma/icerikler/03.webp"
+        },
+        {
+          "ad": "İçerik 4",
+          "dosya": "gunler/02%20Cuma/icerikler/04.webp"
+        },
+        {
+          "ad": "İçerik 5",
+          "dosya": "gunler/02%20Cuma/icerikler/05.webp"
+        },
+        {
+          "ad": "İçerik 6",
+          "dosya": "gunler/02%20Cuma/icerikler/06.webp"
+        },
+        {
+          "ad": "İçerik 7",
+          "dosya": "gunler/02%20Cuma/icerikler/07.webp"
+        },
+        {
+          "ad": "İçerik 8",
+          "dosya": "gunler/02%20Cuma/icerikler/08.webp"
+        },
+        {
+          "ad": "İçerik 9",
+          "dosya": "gunler/02%20Cuma/icerikler/09.webp"
+        },
+        {
+          "ad": "Hayırlı Cumalar",
+          "dosya": "gunler/02%20Cuma/icerikler/10%20Hay%C4%B1rl%C4%B1%20Cumalar.webp"
+        },
+        {
+          "ad": "Cumanız Mübarek Olsun",
+          "dosya": "gunler/02%20Cuma/icerikler/11%20Cuman%C4%B1z%20M%C3%BCbarek%20Olsun.webp"
+        },
+        {
+          "ad": "Dualarda Buluşalım",
+          "dosya": "gunler/02%20Cuma/icerikler/12%20Dualarda%20Bulu%C5%9Fal%C4%B1m.webp"
+        },
+        {
+          "ad": "Cumanız Nur Olsun",
+          "dosya": "gunler/02%20Cuma/icerikler/13%20Cuman%C4%B1z%20Nur%20Olsun.webp"
+        },
+        {
+          "ad": "Hayırlı ve Huzurlu Cumalar",
+          "dosya": "gunler/02%20Cuma/icerikler/14%20Hay%C4%B1rl%C4%B1%20ve%20Huzurlu%20Cumalar.webp"
+        },
+        {
+          "ad": "Selam ve Dua ile",
+          "dosya": "gunler/02%20Cuma/icerikler/15%20Selam%20ve%20Dua%20ile.webp"
+        },
+        {
+          "ad": "Dualarınız Kabul Olsun",
+          "dosya": "gunler/02%20Cuma/icerikler/16%20Dualar%C4%B1n%C4%B1z%20Kabul%20Olsun.webp"
+        },
+        {
+          "ad": "Feyiz ve Bereket",
+          "dosya": "gunler/02%20Cuma/icerikler/17%20Feyiz%20ve%20Bereket.webp"
+        },
+        {
+          "ad": "Dualarda Buluşmak",
+          "dosya": "gunler/02%20Cuma/icerikler/18%20Dualarda%20Bulu%C5%9Fmak.webp"
+        },
+        {
+          "ad": "Huzur Dolu Cumalar",
+          "dosya": "gunler/02%20Cuma/icerikler/19%20Huzur%20Dolu%20Cumalar.webp"
+        }
+      ],
       "yazilar": []
     }
   ]

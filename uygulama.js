@@ -12,6 +12,7 @@ const durum = {
   tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
   yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
   kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
+  logoBoyut: 1, lx: 0, ly: 0,            // logo boyutu ve sağ alt köşeden kayması
   kaydedildi: true,                      // son afiş indirildi mi
   cikisIzni: false,
 };
@@ -182,12 +183,15 @@ function metinYaz(ctx, metin, W, H, ayar) {
   return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
 }
 
-// Her afişin sağ altında sabit duran logo (sürüklenemez, en üst katman)
+// Her afişte bulunan logo (en üst katman). Varsayılan yeri sağ alt köşe; sürüklenip büyütülüp küçültülebilir.
 const LOGO = { dosya: "logo.png", genislik: 0.21, bosluk: 0.015 };
 
-function logoCiz(ctx, img, W, H) {
-  const w = W * LOGO.genislik, h = w * img.naturalHeight / img.naturalWidth, p = W * LOGO.bosluk;
-  ctx.drawImage(img, W - w - p, H - h - p, w, h);
+function logoCiz(ctx, img, W, H, ayar) {
+  const w = W * LOGO.genislik * (ayar.logoBoyut || 1), h = w * img.naturalHeight / img.naturalWidth, p = W * LOGO.bosluk;
+  const icerde = (v, ust) => Math.max(0, Math.min(ust, v));   // afişin dışına taşmasın
+  const x = icerde(W - w - p + (ayar.lx || 0) * W, W - w), y = icerde(H - h - p + (ayar.ly || 0) * H, H - h);
+  ctx.drawImage(img, x, y, w, h);
+  return { x, y, w, h };
 }
 
 async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
@@ -214,11 +218,11 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   if (iImg) kutular.icerik = icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
   if (yImg) sigdir(ctx, yImg, W, H);
   else if (yazi && yazi.metin) kutular.yazi = metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
-  logoCiz(ctx, lImg, W, H);
+  kutular.logo = logoCiz(ctx, lImg, W, H, ayar);
   return kutular;
 }
 
-const VARSAYILAN_AYAR = { zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma" };
+const VARSAYILAN_AYAR = { logoBoyut: 1, lx: 0, ly: 0, zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma" };
 
 async function kucukResim(katmanlar) {
   const c = document.createElement("canvas");
@@ -332,8 +336,9 @@ function goster(adim) {
     $("metin").value = durum.metin;
     $("zoomAyar").hidden = !durum.icerik;
     const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı"].filter(Boolean);
-    $("ipucu").hidden = !suruklenen.length;
-    $("ipucu").textContent = `Afişin üzerinde ${suruklenen.join(" ve ")} sürükleyerek taşıyabilirsin.`;
+    $("ipucu").hidden = false;
+    $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilirsin.`;
+    $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
     $("zoom").value = Math.round(durum.zoom * 100);
     $("font").value = durum.font;
     $("yaziStil").value = durum.yaziStil;
@@ -348,6 +353,7 @@ function goster(adim) {
 function yaziSec(y) {
   durum.yazi = y;
   durum.metin = y.metin || "";
+  durum.logoBoyut = 1; durum.lx = 0; durum.ly = 0;
   durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.tx = 0; durum.ty = 0;
   durum.kaydedildi = false;
   ilerle(4);
@@ -420,6 +426,7 @@ window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnVal
 // ---------- afiş ayarları ----------
 function degisti() { durum.kaydedildi = false; afisiCiz(); }
 $("metin").addEventListener("input", (e) => { durum.metin = e.target.value; degisti(); });
+$("logoBoyut").addEventListener("input", (e) => { durum.logoBoyut = e.target.value / 100; degisti(); });
 $("zoom").addEventListener("input", (e) => { durum.zoom = e.target.value / 100; degisti(); });
 $("yaziBoyut").addEventListener("input", (e) => { durum.yaziBoyut = +e.target.value; degisti(); });
 // Konum listesinden seçim yapınca elle sürüklenmiş kayma sıfırlanır
@@ -431,7 +438,7 @@ for (const f of FONTLAR) $("font").append(new Option(f.ad, f.aile));
 // Fontları önceden yükle (Türkçe karakterlerle), ilk çizimde yedek font görünmesin
 for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİĞÜŞÖÇ Aa").catch(() => {});
 
-// İçeriği / yazıyı sürükleyerek taşıma: tıklanan yerde yazı varsa yazı, yoksa içerik taşınır
+// Sürükleyerek taşıma: tıklanan yerde logo varsa logo, yazı varsa yazı, yoksa içerik taşınır
 (() => {
   const t = $("tuval");
   let son = null, hedef = null;
@@ -440,7 +447,7 @@ for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİ�
     const r = t.getBoundingClientRect();
     const x = (e.clientX - r.left) * (t.width / r.width), y = (e.clientY - r.top) * (t.height / r.height);
     const pay = t.width * 0.01;
-    hedef = icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
+    hedef = icinde(durum.kutular.logo, x, y, 0) ? "logo" : icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
     if (!hedef) return;
     son = [e.clientX, e.clientY];
     t.setPointerCapture(e.pointerId);
@@ -451,7 +458,13 @@ for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİ�
     const r = t.getBoundingClientRect();
     const dx = (e.clientX - son[0]) / r.width, dy = (e.clientY - son[1]) / r.height;
     const sinirla = (v) => Math.max(-0.5, Math.min(0.5, v));
-    if (hedef === "yazi") { durum.tx = sinirla(durum.tx + dx); durum.ty = sinirla(durum.ty + dy); }
+    if (hedef === "logo") {
+      // Kayma, logonun gidebileceği sınırda tutulur (kenarda "takılı" kalmasın)
+      const k = durum.kutular.logo, p = LOGO.bosluk, ph = p * t.width / t.height;
+      durum.lx = Math.max(k.w / t.width + p - 1, Math.min(p, durum.lx + dx));
+      durum.ly = Math.max(k.h / t.height + ph - 1, Math.min(ph, durum.ly + dy));
+    }
+    else if (hedef === "yazi") { durum.tx = sinirla(durum.tx + dx); durum.ty = sinirla(durum.ty + dy); }
     else { durum.kx = sinirla(durum.kx + dx); durum.ky = sinirla(durum.ky + dy); }
     son = [e.clientX, e.clientY];
     degisti();

@@ -316,7 +316,11 @@ function goster(adim) {
     }
   } else if (adim === 3) {
     const l = durum.gun.yazilar;
-    if (!l.length) izgara.append(bosMesaj(`Bu gün için yazı yok. PNG ya da .txt dosyalarını ${klasorYolu("yazilar")} klasörüne koyun.`));
+    const bos = document.createElement("div");
+    bos.className = "metin-onizleme";
+    bos.textContent = "Kendi yazını yaz";
+    izgara.append(kart({ ust: bos, ad: "Kendi yazım", alt: "Yazıyı son sayfada sen yazarsın", sec: () => yaziSec({ ad: "Kendi yazım", metin: "" }) }));
+    if (!l.length) izgara.append(bosMesaj(`Bu gün için henüz hazır yazı yok. PNG ya da .txt dosyalarını ${klasorYolu("yazilar")} klasörüne koyun.`));
     for (const y of l) {
       const img = resimEl();
       izgara.append(kart({ ust: img, ad: y.ad, alt: y.metin ? y.metin.slice(0, 60) : "", sec: () => yaziSec(y) }));

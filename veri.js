@@ -324,7 +324,40 @@ window.AFIS_VERI = {
     },
     {
       "ad": "Cuma",
-      "cerceveler": [],
+      "cerceveler": [
+        {
+          "ad": "Çerçeve 1",
+          "dosya": "gunler/02%20Cuma/cerceveler/01.webp"
+        },
+        {
+          "ad": "Çerçeve 2",
+          "dosya": "gunler/02%20Cuma/cerceveler/02.webp"
+        },
+        {
+          "ad": "Çerçeve 3",
+          "dosya": "gunler/02%20Cuma/cerceveler/03.webp"
+        },
+        {
+          "ad": "Çerçeve 4",
+          "dosya": "gunler/02%20Cuma/cerceveler/04.webp"
+        },
+        {
+          "ad": "Çerçeve 5",
+          "dosya": "gunler/02%20Cuma/cerceveler/05.webp"
+        },
+        {
+          "ad": "Çerçeve 6",
+          "dosya": "gunler/02%20Cuma/cerceveler/06.webp"
+        },
+        {
+          "ad": "Çerçeve 7",
+          "dosya": "gunler/02%20Cuma/cerceveler/07.webp"
+        },
+        {
+          "ad": "Çerçeve 8",
+          "dosya": "gunler/02%20Cuma/cerceveler/08.webp"
+        }
+      ],
       "icerikler": [],
       "yazilar": []
     }

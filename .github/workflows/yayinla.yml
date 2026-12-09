@@ -24,7 +24,8 @@ jobs:
       - run: node araclar/veri-olustur.mjs
       # Tarayıcı önbelleğinde eski liste/kod kalmasın: her yayında dosyalara sürüm ekle
       - run: sed -i -E 's/(veri\.js|uygulama\.js|stil\.css)"/\1?v=${{ github.run_id }}"/g' index.html && grep -n '?v=' index.html
-      - run: sed -i 's/dosya: "logo.png"/dosya: "logo.png?v=${{ github.run_id }}"/' uygulama.js && grep -n 'logo.png?v=' uygulama.js
+      - run: |
+          sed -i 's/dosya: "logo.png"/dosya: "logo.png?v=${{ github.run_id }}"/' uygulama.js && grep -n 'logo.png?v=' uygulama.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

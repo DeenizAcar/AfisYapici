@@ -106,14 +106,13 @@ button:hover { border-color: var(--soluk); }
 .ikon-btn { padding: 7px; line-height: 0; }
 .ikon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ikon-btn:disabled { opacity: .35; cursor: default; border-color: var(--cizgi); }
-.ipucu { color: var(--soluk); font-size: .85rem; }
 .ayarlar {
   display: flex; flex-direction: column; gap: 14px;
   background: var(--kart); padding: 18px; border-radius: 14px; box-shadow: var(--golge);
 }
 .ayarlar label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
 #metinAyar { display: flex; flex-direction: column; gap: 14px; }
-#metinAyar[hidden], .ayarlar label[hidden], .ipucu[hidden] { display: none; }
+#metinAyar[hidden], .ayarlar label[hidden] { display: none; }
 .basliklar { display: flex; flex-direction: column; gap: 8px; }
 .basliklar details { border: 1px solid var(--cizgi); border-radius: 10px; padding: 8px 10px; }
 .basliklar summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
@@ -130,13 +129,10 @@ button:hover { border-color: var(--soluk); }
   background: var(--kart); border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); border: 1px solid var(--cizgi);
 }
 .renk-menu[hidden] { display: none; }
-.renk-grup { font-size: .8rem; font-weight: 600; color: var(--soluk); padding: 6px 8px 2px; }
-.renk-grup.ara { border-top: 1px solid var(--cizgi); margin-top: 4px; padding-top: 8px; }
 .renk-menu button { display: flex; align-items: center; gap: 10px; border: none; padding: 7px 8px; text-align: left; background: transparent; }
 .renk-menu button:hover, .renk-menu button:focus-visible { background: var(--zemin); }
 .renk-menu button[aria-selected="true"] { font-weight: 700; background: var(--zemin); }
 .renk-nokta { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); flex: none; }
-.renk-diger { border-top: 1px solid var(--cizgi) !important; margin-top: 4px; color: var(--vurgu); }
 
 dialog {
   border: none; border-radius: 14px; padding: 22px; max-width: 360px;

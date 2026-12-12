@@ -323,6 +323,13 @@ function ilerle(adim) {
   goster(adim);
 }
 
+// Başlığın yanındaki seçim özeti (Gün › Arka plan › İçerik)
+function ozetGuncelle() {
+  const adim = durum.adim;
+  const ozet = [durum.gun, durum.cerceve, durum.icerik || (adim > 2 && { ad: "İçeriksiz" })].slice(0, adim).filter(Boolean).map((x) => x.ad);
+  $("secimOzet").textContent = ozet.join(" › ");
+}
+
 function goster(adim) {
   durum.adim = adim;
   const izgara = $("izgara");
@@ -336,8 +343,7 @@ function goster(adim) {
     li.classList.toggle("aktif", n === adim);
     li.classList.toggle("bitti", n < adim);
   });
-  const ozet = [durum.gun, durum.cerceve, durum.icerik || (adim > 2 && { ad: "İçeriksiz" })].slice(0, adim).filter(Boolean).map((x) => x.ad);
-  $("secimOzet").textContent = ozet.join(" › ");
+  ozetGuncelle();
 
   if (adim === 0) {
     if (!VERI.gunler.length) izgara.append(bosMesaj("Henüz gün eklenmemiş. <code>gunler/</code> klasörüne bir gün klasörü ekleyip listeyi güncelleyin."));
@@ -682,7 +688,7 @@ function hizala(hedef) {
 //    sürükleme ve basılı tutma eski seçimi kaldırır.
 //  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
 //  - çift tıklama / çift dokunma hizalar
-//  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü açar
+//  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü, içerikte "Kaldır" menüsünü açar
 //  - öğe olmayan yerden parmakla yukarı / aşağı kaydırmak sayfayı kaydırır
 // Öncelik: logo, başlık, yazı, içerik
 (() => {
@@ -741,7 +747,7 @@ function hizala(hedef) {
     son = hedef ? [e.clientX, e.clientY] : null;
     if (hedef) t.classList.add("suruk");
     // Yazı ya da başlıkta kımıldamadan basılı tutunca renk menüsü açılır (taşıma / seçim olmaz)
-    if (bulunan === "yazi" || bulunan[0] === "b") {
+    if (bulunan === "yazi" || bulunan[0] === "b" || bulunan === "icerik") {
       const [x, y] = [e.clientX, e.clientY];
       basiliIptal();
       basiliTut = setTimeout(() => {
@@ -752,7 +758,7 @@ function hizala(hedef) {
         if (durum.secili && durum.secili !== bulunan) seciliBirak();   // başka öğeye dokunuldu: eski çerçeve kalkar
         t.classList.remove("suruk");
         navigator.vibrate?.(30);
-        renkMenusuAc(bulunan, x, y);
+        if (bulunan === "icerik") icerikMenusuAc(x, y); else renkMenusuAc(bulunan, x, y);
       }, 500);
     }
   });
@@ -761,7 +767,10 @@ function hizala(hedef) {
     e.preventDefault();
     const h = hedefBul(e.clientX, e.clientY);
     if (h && durum.secili && durum.secili !== h) seciliBirak();
-    if (e.pointerType === "mouse" || e.button === 2) { if (h === "yazi" || h?.[0] === "b") renkMenusuAc(h, e.clientX, e.clientY); }
+    if (e.pointerType === "mouse" || e.button === 2) {
+      if (h === "yazi" || h?.[0] === "b") renkMenusuAc(h, e.clientX, e.clientY);
+      else if (h === "icerik") icerikMenusuAc(e.clientX, e.clientY);
+    }
   });
   t.addEventListener("pointermove", (e) => {
     if (!parmaklar.has(e.pointerId)) return;
@@ -873,13 +882,44 @@ function renkMenusuAc(h, x, y) {
     m.append(b);
   };
   for (const [a, r] of RENK_PALETI) secenek(a, r);
+  m.setAttribute("aria-label", "Renk seç");
+  menuGoster(h, x, y);
+  m.querySelector('[aria-selected="true"]')?.focus();
+}
+// Menüyü açar, öğeyi kesik çizgili çerçeveye alır, basılan yerin yanına ekrandan taşmadan yerleştirir
+function menuGoster(h, x, y) {
+  const m = $("renkMenu");
   m.hidden = false;
   seciliYap(h);
-  // Basılan yerin yanında, ekrandan taşmadan
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(x + 8, innerWidth - r.width - 8)) + "px";
   m.style.top = Math.max(8, Math.min(y + 8, innerHeight - r.height - 8)) + "px";
-  m.querySelector('[aria-selected="true"]')?.focus();
+}
+
+// İçerikte basılı tutunca (bilgisayarda sağ tık): "Kaldır" menüsü. Kaldırmadan önce onay sorulur.
+function icerikMenusuAc(x, y) {
+  const m = $("renkMenu");
+  m.replaceChildren();
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("role", "option"); b.className = "menu-kaldir";
+  b.textContent = "Kaldır";
+  b.addEventListener("click", async () => {
+    renkMenusuKapat();
+    if (!(await onayla(`"${durum.icerik.ad}" afişten kaldırılsın mı?`, "Kaldır"))) return;
+    icerikKaldir();
+  });
+  m.append(b);
+  m.setAttribute("aria-label", "İçerik");
+  menuGoster("icerik", x, y);
+  b.focus();
+}
+function icerikKaldir() {
+  durum.icerik = null;
+  durum.zoom = 1; durum.kx = 0; durum.ky = 0;
+  $("zoomAyar").hidden = true;
+  $("zoom").value = 100;
+  ozetGuncelle();
+  degisti();
 }
 // Menü dışına dokunma, Esc, sayfa kaydırma ve afiş sayfasından çıkış menüyü kapatır
 // Menüyü kapatan dokunuş afişe ulaşmaz (öğeyi yeniden seçmesin, taşımasın)

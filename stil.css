@@ -132,6 +132,7 @@ button:hover { border-color: var(--soluk); }
 .renk-menu button { display: flex; align-items: center; gap: 10px; border: none; padding: 7px 8px; text-align: left; background: transparent; }
 .renk-menu button:hover, .renk-menu button:focus-visible { background: var(--zemin); }
 .renk-menu button[aria-selected="true"] { font-weight: 700; background: var(--zemin); }
+.menu-kaldir { color: var(--vurgu); font-weight: 600; }
 .renk-nokta { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); flex: none; }
 
 dialog {

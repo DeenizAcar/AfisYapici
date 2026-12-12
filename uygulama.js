@@ -9,6 +9,7 @@ const durum = {
   gun: null, cerceve: null, icerik: null, yazi: null,
   metin: "",                             // seçilen yazının son sayfada elle düzenlenmiş hali
   zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
+  aci: 0,                                // içeriğin dönüş açısı (radyan, iki parmakla döndürülür)
   tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
   yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
   kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
@@ -52,8 +53,15 @@ function icerikYerlestir(ctx, img, W, H, ayar, yaziVar) {
   const s = Math.min(k.w / img.naturalWidth, k.h / img.naturalHeight) * ayar.zoom;
   const w = img.naturalWidth * s, h = img.naturalHeight * s;
   const x = k.x + (k.w - w) / 2 + ayar.kx * W, y = k.y + (k.h - h) / 2 + ayar.ky * H;
-  ctx.drawImage(img, x, y, w, h);
-  return { x, y, w, h };
+  const aci = ayar.aci || 0;
+  if (!aci) { ctx.drawImage(img, x, y, w, h); return { x, y, w, h }; }
+  // Döndürülmüş içerik merkezinin etrafında çizilir; kutu döndürülmemiş halidir, açısı ayrıca tutulur
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(aci);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  return { x, y, w, h, aci };
 }
 
 function sigdir(ctx, img, W, H) {
@@ -275,7 +283,7 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
 }
 
 const AFIS_EN_AZ = 1080;
-const VARSAYILAN_AYAR = { logoBoyut: 1, lx: 0, ly: 0, zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma" };
+const VARSAYILAN_AYAR = { logoBoyut: 1, lx: 0, ly: 0, zoom: 1, kx: 0, ky: 0, aci: 0, tx: 0, ty: 0, yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma" };
 
 async function kucukResim(katmanlar) {
   const c = document.createElement("canvas");
@@ -406,7 +414,7 @@ function yaziSec(y) {
   durum.yazi = y;
   durum.metin = y.metin || "";
   durum.logoBoyut = 1; durum.lx = 0; durum.ly = 0;
-  durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.tx = 0; durum.ty = 0;
+  durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.aci = 0; durum.tx = 0; durum.ty = 0;
   durum.kaydedildi = false;
   ilerle(4);
 }
@@ -432,6 +440,20 @@ function afisiCiz() {
 function seciliCerceve(canvas, k) {
   const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, p = W * 0.008;
   const lw = Math.max(2, W * 0.004);
+  if (k.aci) {
+    // Döndürülmüş içerik: çerçeve de onunla birlikte döner
+    ctx.save();
+    ctx.translate(k.x + k.w / 2, k.y + k.h / 2);
+    ctx.rotate(k.aci);
+    ctx.lineWidth = lw;
+    ctx.setLineDash([W * 0.016, W * 0.01]);
+    const kut = [-k.w / 2 - p, -k.h / 2 - p, k.w + 2 * p, k.h + 2 * p];
+    ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeRect(...kut);
+    ctx.lineDashOffset = W * 0.013;
+    ctx.strokeStyle = "#fff"; ctx.strokeRect(...kut);
+    ctx.restore();
+    return;
+  }
   // Kenardaki öğede (ör. logo) çerçeve afişin dışına taşıp kaybolmasın
   const x0 = Math.max(lw / 2, k.x - p), y0 = Math.max(lw / 2, k.y - p);
   const x1 = Math.min(W - lw / 2, k.x + k.w + p), y1 = Math.min(H - lw / 2, k.y + k.h + p);
@@ -536,7 +558,7 @@ function ayarlariGoster() {
 const gecmis = { liste: [], yer: 0, once: null, zamanlayici: null };
 function hareketAlanlari() {
   const v = {};
-  for (const a of ["zoom", "kx", "ky", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
+  for (const a of ["zoom", "kx", "ky", "aci", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
   durum.basliklar.forEach((b, i) => { v[`b${i}.tx`] = b.tx; v[`b${i}.ty`] = b.ty; v[`b${i}.boyut`] = b.boyut; v[`b${i}.renk`] = b.renk; });
   return v;
 }
@@ -671,6 +693,13 @@ function boyutla(hedef, baslangic, oran) {
   degisti();
 }
 
+// Açıyı -180..180 dereceye getirir; düze (0°, ±90°, 180°) 3 dereceden yakınsa oraya oturtur
+function aciDuzelt(a) {
+  a = Math.atan2(Math.sin(a), Math.cos(a));
+  const dik = Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+  return Math.abs(a - dik) < Math.PI / 60 ? dik : a;
+}
+
 // Çift tıklama / çift dokunma: başlık, içerik ve yazı yatayda ortalanır; logo sağ kenara hizalanır (dikey yeri korunur)
 function hizala(hedef) {
   if (hedef === "logo") durum.lx = 0;
@@ -686,7 +715,8 @@ function hizala(hedef) {
 //  - tek dokunuş öğeyi boyutlandırma için seçer (kesik çizgili çerçeve); aynı öğeye yine dokununca seçim biter.
 //    Seçim varken başka öğeye tek dokunuş seçimi ona geçirir, boş yere tek dokunuş seçimi kaldırır;
 //    sürükleme ve basılı tutma eski seçimi kaldırır.
-//  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
+//  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın);
+//    seçili öğe içerikse iki parmak (bilgisayarda Shift + tekerlek) onu döndürür de
 //  - çift tıklama / çift dokunma hizalar
 //  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü, içerikte "Kaldır" menüsünü açar
 //  - öğe olmayan yerden parmakla yukarı / aşağı kaydırmak sayfayı kaydırır
@@ -700,7 +730,16 @@ function hizala(hedef) {
   let kaydir = null;                         // boş yerden sayfa kaydırma: son parmak yüksekliği
   let basiliTut = null;                      // basılı tutma zamanlayıcısı
   const basiliIptal = () => { clearTimeout(basiliTut); basiliTut = null; };
-  const icinde = (k, x, y, pay) => k && x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
+  const icinde = (k, x, y, pay) => {
+    if (!k) return false;
+    if (k.aci) {
+      // Döndürülmüş kutu: nokta, kutunun merkezine göre ters döndürülüp denetlenir
+      const cx = k.x + k.w / 2, cy = k.y + k.h / 2, c = Math.cos(-k.aci), s = Math.sin(-k.aci);
+      const dx = x - cx, dy = y - cy;
+      x = cx + dx * c - dy * s; y = cy + dx * s + dy * c;
+    }
+    return x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
+  };
   const hedefBul = (cx, cy) => {
     const r = t.getBoundingClientRect();
     const x = (cx - r.left) * (t.width / r.width), y = (cy - r.top) * (t.height / r.height);
@@ -708,6 +747,7 @@ function hizala(hedef) {
     const baslik = [0, 1, 2].find((i) => icinde(durum.kutular["b" + i], x, y, pay));
     return icinde(durum.kutular.logo, x, y, 0) ? "logo" : baslik !== undefined ? "b" + baslik : icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
   };
+  const parmakAcisi = () => { const [a, b] = [...parmaklar.values()]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
   const mesafe = () => { const [a, b] = [...parmaklar.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
 
   t.addEventListener("pointerdown", (e) => {
@@ -718,7 +758,7 @@ function hizala(hedef) {
       // İkinci parmak: tek dokunuş ve sürükleme iptal; seçili öğe varsa boyutlanır
       basla = null; son = null; kaydir = null; basiliIptal();
       const ayar = parmaklar.size === 2 && boyutAyari(durum.secili);
-      tutam = ayar ? { mesafe: mesafe(), deger: ayar.al() } : null;
+      tutam = ayar ? { mesafe: mesafe(), deger: ayar.al(), aci: parmakAcisi(), aci0: durum.aci } : null;
       return;
     }
     const bulunan = hedefBul(e.clientX, e.clientY);
@@ -779,7 +819,13 @@ function hizala(hedef) {
       if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) basla.kaydi = true;   // kaydırma, dokunuş sayılmaz
       window.scrollBy(0, kaydir - e.clientY); kaydir = e.clientY; return;
     }
-    if (parmaklar.size === 2) { if (tutam) boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe); return; }
+    if (parmaklar.size === 2) {
+      if (!tutam) return;
+      // İçerik iki parmakla aynı anda döndürülür de
+      if (durum.secili === "icerik") durum.aci = aciDuzelt(tutam.aci0 + parmakAcisi() - tutam.aci);
+      boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe);
+      return;
+    }
     if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) {
       basla.kaydi = true; sonDokunus = null; basiliIptal();
       if (basla.aday && !son && parmaklar.size === 1) {
@@ -837,7 +883,11 @@ function hizala(hedef) {
     if (!a) return;                          // seçim yoksa sayfa normal kayar
     e.preventDefault();
     hareketBasla();
-    boyutla(durum.secili, a.al(), Math.exp(-e.deltaY * 0.0015));
+    // Bilgisayarda Shift + tekerlek içeriği döndürür (iki parmakla döndürmenin karşılığı)
+    if (e.shiftKey && durum.secili === "icerik") {
+      durum.aci = aciDuzelt(durum.aci + (e.deltaY || e.deltaX) * 0.002);
+      degisti();
+    } else boyutla(durum.secili, a.al(), Math.exp(-e.deltaY * 0.0015));
     // Tekerlek durunca tek adım olarak kaydedilir
     clearTimeout(gecmis.zamanlayici);
     gecmis.zamanlayici = setTimeout(hareketBitti, 400);
@@ -915,7 +965,7 @@ function icerikMenusuAc(x, y) {
 }
 function icerikKaldir() {
   durum.icerik = null;
-  durum.zoom = 1; durum.kx = 0; durum.ky = 0;
+  durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.aci = 0;
   $("zoomAyar").hidden = true;
   $("zoom").value = 100;
   ozetGuncelle();

@@ -393,14 +393,8 @@ function goster(adim) {
     ipucuGenel = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, çift tıklayarak ortalayabilirsin (logo sağa hizalanır). Boyutlandırmak için öğeye bir kez dokun, iki parmakla (bilgisayarda fare tekerleğiyle) boyutlandır, bitince yine dokun.`;
     durum.secili = null;
     ipucuYaz();
-    $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
-    $("zoom").value = Math.round(durum.zoom * 100);
-    $("font").value = durum.font;
-    $("yaziStil").value = durum.yaziStil;
-    $("yaziBoyut").value = durum.yaziBoyut;
-    $("yaziKonum").value = durum.yaziKonum;
-    $("yaziRenk").value = durum.yaziRenk;
-    basliklariKur();
+    ayarlariGoster();
+    gecmisSifirla();
     afisiCiz();
   }
   window.scrollTo(0, 0);
@@ -524,7 +518,74 @@ $("yeniBtn").addEventListener("click", async () => {
 window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; });
 
 // ---------- afiş ayarları ----------
-function degisti() { durum.kaydedildi = false; afisiCiz(); }
+function degisti() { durum.kaydedildi = false; afisiCiz(); gecmiseYaz(); }
+
+// Yan paneldeki ayarları durumdan doldurur (sayfa açılışında ve geri al / yinele sonrası)
+function ayarlariGoster() {
+  $("metin").value = durum.metin;
+  $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
+  $("zoom").value = Math.round(durum.zoom * 100);
+  $("font").value = durum.font;
+  $("yaziStil").value = durum.yaziStil;
+  $("yaziBoyut").value = durum.yaziBoyut;
+  $("yaziKonum").value = durum.yaziKonum;
+  $("yaziRenk").value = durum.yaziRenk;
+  basliklariKur();
+}
+
+// ---------- geri al / yinele ----------
+// Afişin her ayarı (yazı, boyutlar, konumlar, renkler, başlıklar) anlık görüntü olarak saklanır.
+// Peş peşe değişiklikler (yazı yazma, kaydırıcı, sürükleme) bitince tek adım olarak kaydedilir.
+const GECMIS_ALANLAR = ["metin", "zoom", "kx", "ky", "tx", "ty", "yaziBoyut", "yaziKonum", "yaziRenk", "font", "yaziStil", "logoBoyut", "lx", "ly"];
+const gecmis = { liste: [], yer: -1, zamanlayici: null };
+const anlik = () => JSON.stringify({ ...Object.fromEntries(GECMIS_ALANLAR.map((a) => [a, durum[a]])), basliklar: durum.basliklar });
+function gecmisSifirla() {
+  clearTimeout(gecmis.zamanlayici);
+  gecmis.liste = [anlik()]; gecmis.yer = 0;
+  gecmisButonlari();
+}
+function gecmiseKaydet() {
+  clearTimeout(gecmis.zamanlayici);
+  const a = anlik();
+  if (a === gecmis.liste[gecmis.yer]) return;
+  gecmis.liste.splice(gecmis.yer + 1);          // geri alınmış adımların üstüne yeni değişiklik: yinele listesi silinir
+  gecmis.liste.push(a);
+  if (gecmis.liste.length > 100) gecmis.liste.shift();
+  gecmis.yer = gecmis.liste.length - 1;
+  gecmisButonlari();
+}
+let parmakBasili = () => false;                  // afişe dokunulurken kayıt, parmak kalkınca yapılır
+function gecmiseYaz() {
+  clearTimeout(gecmis.zamanlayici);
+  if (!parmakBasili()) gecmis.zamanlayici = setTimeout(gecmiseKaydet, 400);
+}
+function gecmisGit(adim) {
+  gecmiseKaydet();                              // bekleyen değişiklik varsa önce o kaydedilsin
+  const yeni = gecmis.yer + adim;
+  if (yeni < 0 || yeni >= gecmis.liste.length) return;
+  gecmis.yer = yeni;
+  const v = JSON.parse(gecmis.liste[yeni]);
+  for (const a of GECMIS_ALANLAR) durum[a] = v[a];
+  durum.basliklar = v.basliklar;
+  ayarlariGoster();
+  durum.kaydedildi = false;
+  afisiCiz();
+  gecmisButonlari();
+}
+function gecmisButonlari() {
+  $("geriAlBtn").disabled = gecmis.yer <= 0;
+  $("yineleBtn").disabled = gecmis.yer >= gecmis.liste.length - 1;
+}
+$("geriAlBtn").addEventListener("click", () => gecmisGit(-1));
+$("yineleBtn").addEventListener("click", () => gecmisGit(1));
+// Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z). Yazı kutusundayken tarayıcının kendi geri alması çalışır.
+document.addEventListener("keydown", (e) => {
+  if (durum.adim !== 4 || !(e.ctrlKey || e.metaKey) || $("onay").open) return;
+  if (e.target.matches?.("input[type=text], textarea")) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); gecmisGit(-1); }
+  else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); gecmisGit(1); }
+});
 $("metin").addEventListener("input", (e) => { durum.metin = e.target.value; degisti(); });
 $("logoBoyut").addEventListener("input", (e) => { durum.logoBoyut = e.target.value / 100; degisti(); });
 $("zoom").addEventListener("input", (e) => { durum.zoom = e.target.value / 100; degisti(); });
@@ -656,8 +717,10 @@ function hizala(hedef) {
       hizala(bulunan);
       return;
     }
-    // Seçim varken yalnızca seçili öğe sürüklenir
+    // Seçim varken başka öğeye basılırsa: sürüklemeye başlanınca seçim ona geçer (aday).
+    // Kımıldamadan ikinci parmak gelirse boyutlandırma yine seçili öğeye uygulanır.
     hedef = !durum.secili || durum.secili === bulunan ? bulunan : null;
+    if (!hedef) basla.aday = bulunan;
     son = hedef ? [e.clientX, e.clientY] : null;
     if (hedef) t.classList.add("suruk");
   });
@@ -665,7 +728,15 @@ function hizala(hedef) {
     if (!parmaklar.has(e.pointerId)) return;
     parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
     if (parmaklar.size === 2) { if (tutam) boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe); return; }
-    if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) { basla.kaydi = true; sonDokunus = null; }
+    if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) {
+      basla.kaydi = true; sonDokunus = null;
+      if (basla.aday && !son && parmaklar.size === 1) {
+        hedef = basla.aday; basla.aday = null;
+        seciliYap(hedef);
+        son = [basla.x, basla.y];                // ilk kımıldama da taşımaya dahil
+        t.classList.add("suruk");
+      }
+    }
     if (!son || parmaklar.size !== 1) return;
     const r = t.getBoundingClientRect();
     const dx = (e.clientX - son[0]) / r.width, dy = (e.clientY - son[1]) / r.height;
@@ -686,8 +757,10 @@ function hizala(hedef) {
     son = [e.clientX, e.clientY];
     degisti();
   });
+  parmakBasili = () => parmaklar.size > 0;
   const birak = (e) => {
     parmaklar.delete(e.pointerId);
+    if (parmaklar.size === 0) gecmiseKaydet();   // sürükleme / boyutlandırma tek adım olarak kaydedilir
     // Kımıldamadan tek dokunuş: seçimi aç / kapat / değiştir
     if (e.type === "pointerup" && basla && !basla.kaydi && parmaklar.size === 0 && basla.hedef) {
       seciliYap(durum.secili === basla.hedef ? null : basla.hedef);

@@ -102,6 +102,10 @@ button:hover { border-color: var(--soluk); }
   cursor: grab; touch-action: none; background: #fff;
 }
 #tuval.suruk { cursor: grabbing; }
+.tuval-ust { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.ikon-btn { padding: 7px; line-height: 0; }
+.ikon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ikon-btn:disabled { opacity: .35; cursor: default; border-color: var(--cizgi); }
 .ipucu { color: var(--soluk); font-size: .85rem; }
 .ayarlar {
   display: flex; flex-direction: column; gap: 14px;

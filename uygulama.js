@@ -13,7 +13,8 @@ const durum = {
   yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
   kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
   logoBoyut: 1, lx: 0, ly: 0,            // logo boyutu ve sağ alt köşeden kayması
-  basliklar: [],                         // son sayfadaki 3 başlık (BASLIK_VARSAYILAN'dan kurulur)
+  basliklar: [],
+  secili: null,                          // boyutlandırma için seçilen öğe ("icerik", "yazi", "b0".."b2", "logo")                         // son sayfadaki 3 başlık (BASLIK_VARSAYILAN'dan kurulur)
   kaydedildi: true,                      // son afiş indirildi mi
   cikisIzni: false,
 };
@@ -389,7 +390,9 @@ function goster(adim) {
     $("zoomAyar").hidden = !durum.icerik;
     const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı", "başlıkları"].filter(Boolean);
     $("ipucu").hidden = false;
-    $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, çift tıklayarak ortalayabilir (logo sağa hizalanır), iki parmakla (bilgisayarda fare tekerleğiyle) büyütüp küçültebilirsin.`;
+    ipucuGenel = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, çift tıklayarak ortalayabilirsin (logo sağa hizalanır). Boyutlandırmak için öğeye bir kez dokun, iki parmakla (bilgisayarda fare tekerleğiyle) boyutlandır, bitince yine dokun.`;
+    durum.secili = null;
+    ipucuYaz();
     $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
     $("zoom").value = Math.round(durum.zoom * 100);
     $("font").value = durum.font;
@@ -422,7 +425,47 @@ function afisiCiz() {
     cizimBekliyor = false;
     const yazi = durum.yazi?.metin !== undefined ? { ...durum.yazi, metin: durum.metin } : durum.yazi;
     return ciz($("tuval"), { cerceve: durum.cerceve, icerik: durum.icerik, yazi }, durum);
-  }).then((k) => (durum.kutular = k)).catch((e) => alert(e.message));
+  }).then((k) => {
+    durum.kutular = k;
+    if (durum.secili && !k[durum.secili]) seciliBirak();   // seçili öğe afişten kalktıysa (ör. başlık silindi)
+    else if (durum.secili) seciliCerceve($("tuval"), k[durum.secili]);
+  }).catch((e) => alert(e.message));
+}
+
+// Seçili öğenin etrafına kesik çizgili çerçeve (yalnızca ekranda; indirmeden/paylaşmadan önce kaldırılır)
+function seciliCerceve(canvas, k) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, p = W * 0.008;
+  const lw = Math.max(2, W * 0.004);
+  // Kenardaki öğede (ör. logo) çerçeve afişin dışına taşıp kaybolmasın
+  const x0 = Math.max(lw / 2, k.x - p), y0 = Math.max(lw / 2, k.y - p);
+  const x1 = Math.min(W - lw / 2, k.x + k.w + p), y1 = Math.min(H - lw / 2, k.y + k.h + p);
+  k = { x: x0 + p, y: y0 + p, w: x1 - x0 - 2 * p, h: y1 - y0 - 2 * p };
+  ctx.save();
+  ctx.lineWidth = lw;
+  ctx.setLineDash([W * 0.016, W * 0.01]);
+  ctx.strokeStyle = "rgba(0,0,0,.75)";
+  ctx.strokeRect(k.x - p, k.y - p, k.w + 2 * p, k.h + 2 * p);
+  ctx.lineDashOffset = W * 0.013;
+  ctx.strokeStyle = "#fff";
+  ctx.strokeRect(k.x - p, k.y - p, k.w + 2 * p, k.h + 2 * p);
+  ctx.restore();
+}
+
+const SECILI_AD = { icerik: "İçerik", yazi: "Yazı", logo: "Logo", b0: "Başlık 1", b1: "Başlık 2", b2: "Başlık 3" };
+let ipucuGenel = "";
+function ipucuYaz() {
+  $("ipucu").textContent = durum.secili
+    ? `${SECILI_AD[durum.secili]} seçili: iki parmakla (bilgisayarda fare tekerleğiyle) boyutlandır. Bitirmek için ona yine dokun.`
+    : ipucuGenel;
+}
+function seciliYap(hedef) {
+  durum.secili = hedef;
+  ipucuYaz();
+  afisiCiz();                    // seçim afişi değiştirmez: "kaydedilmedi" sayılmaz
+}
+function seciliBirak() {
+  if (!durum.secili) return;
+  seciliYap(null);
 }
 
 // ---------- onay penceresi ----------
@@ -464,7 +507,11 @@ window.addEventListener("popstate", async (e) => {
 
 $("geriBtn").addEventListener("click", geriGit);
 $("degistirBtn").addEventListener("click", geriGit);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("onay").open) geriGit(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || $("onay").open) return;
+  if (durum.adim === 4 && durum.secili) seciliBirak();   // önce seçim kalkar, sonraki Esc geri gider
+  else geriGit();
+});
 
 $("yeniBtn").addEventListener("click", async () => {
   if (!durum.kaydedildi && !(await onayla(KAYITSIZ_UYARI, "Çık"))) return;
@@ -565,13 +612,18 @@ function hizala(hedef) {
   degisti();
 }
 
-// Afiş üzerinde: tek parmak / fare sürükleyerek taşır, çift tıklama hizalar, iki parmak açıp kapatarak boyutlandırır,
-// fare tekerleği üzerindeki öğeyi büyütür/küçültür.
+// Afiş üzerinde:
+//  - sürükleme öğeyi taşır (öğe seçiliyken yalnızca seçili öğe taşınır)
+//  - tek dokunuş öğeyi boyutlandırma için seçer (kesik çizgili çerçeve); aynı öğeye yine dokununca seçim biter,
+//    başka öğeye dokununca seçim ona geçer
+//  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
+//  - çift tıklama / çift dokunma hizalar
 // Öncelik: logo, başlık, yazı, içerik
 (() => {
   const t = $("tuval");
   const parmaklar = new Map();              // pointerId -> [clientX, clientY]
   let son = null, hedef = null, tutam = null;
+  let basla = null;                         // dokunuşun başladığı yer: tek dokunuş mu, sürükleme mi
   let sonDokunus = null;                     // çift tıklama / çift dokunma tespiti için
   const icinde = (k, x, y, pay) => k && x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
   const hedefBul = (cx, cy) => {
@@ -586,33 +638,34 @@ function hizala(hedef) {
   t.addEventListener("pointerdown", (e) => {
     parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
     try { t.setPointerCapture(e.pointerId); } catch { /* bazı tarayıcılar reddedebilir */ }
-    if (parmaklar.size === 2) {
-      // İkinci parmak: sürükleme biter, iki parmağın arasındaki (ya da ilk parmağın altındaki) öğe boyutlanır
-      const [a, b] = [...parmaklar.values()];
-      const h = hedef || hedefBul((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || hedefBul(b[0], b[1]);
-      const ayar = boyutAyari(h);
-      tutam = ayar ? { hedef: h, mesafe: mesafe(), deger: ayar.al() } : null;
-      son = null;
+    if (parmaklar.size >= 2) {
+      // İkinci parmak: tek dokunuş ve sürükleme iptal; seçili öğe varsa boyutlanır
+      basla = null; son = null;
+      const ayar = parmaklar.size === 2 && boyutAyari(durum.secili);
+      tutam = ayar ? { mesafe: mesafe(), deger: ayar.al() } : null;
       return;
     }
-    if (parmaklar.size > 2) return;
-    hedef = hedefBul(e.clientX, e.clientY);
-    if (!hedef) { sonDokunus = null; return; }
+    const bulunan = hedefBul(e.clientX, e.clientY);
+    basla = { x: e.clientX, y: e.clientY, hedef: bulunan, onceki: durum.secili };
+    if (!bulunan) { sonDokunus = null; hedef = null; return; }
     // Fare çift tıklaması da parmakla çift dokunma da aynı yoldan algılanır
     const simdi = performance.now(), d = sonDokunus;
-    if (d && d.hedef === hedef && simdi - d.zaman < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 30) {
-      sonDokunus = null;
-      hizala(hedef);
-      return;                                  // bu dokunuşla sürükleme başlamaz
+    if (d && d.hedef === bulunan && simdi - d.zaman < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 30) {
+      sonDokunus = null; basla = null; hedef = null;
+      if (durum.secili !== d.onceki) seciliYap(d.onceki);   // ilk dokunuşun seçimi geri alınır
+      hizala(bulunan);
+      return;
     }
-    sonDokunus = { hedef, zaman: simdi, x: e.clientX, y: e.clientY };
-    son = [e.clientX, e.clientY];
-    t.classList.add("suruk");
+    // Seçim varken yalnızca seçili öğe sürüklenir
+    hedef = !durum.secili || durum.secili === bulunan ? bulunan : null;
+    son = hedef ? [e.clientX, e.clientY] : null;
+    if (hedef) t.classList.add("suruk");
   });
   t.addEventListener("pointermove", (e) => {
     if (!parmaklar.has(e.pointerId)) return;
     parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
-    if (tutam && parmaklar.size === 2) { boyutla(tutam.hedef, tutam.deger, mesafe() / tutam.mesafe); return; }
+    if (parmaklar.size === 2) { if (tutam) boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe); return; }
+    if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) { basla.kaydi = true; sonDokunus = null; }
     if (!son || parmaklar.size !== 1) return;
     const r = t.getBoundingClientRect();
     const dx = (e.clientX - son[0]) / r.width, dy = (e.clientY - son[1]) / r.height;
@@ -635,19 +688,24 @@ function hizala(hedef) {
   });
   const birak = (e) => {
     parmaklar.delete(e.pointerId);
+    // Kımıldamadan tek dokunuş: seçimi aç / kapat / değiştir
+    if (e.type === "pointerup" && basla && !basla.kaydi && parmaklar.size === 0 && basla.hedef) {
+      seciliYap(durum.secili === basla.hedef ? null : basla.hedef);
+      sonDokunus = { hedef: basla.hedef, zaman: performance.now(), x: basla.x, y: basla.y, onceki: basla.onceki };
+    }
     if (parmaklar.size < 2) tutam = null;
     // Boyutlandırma bittikten sonra kalan parmak öğeyi zıplatmasın: tüm parmaklar kalkana kadar taşıma yok
-    if (parmaklar.size === 0) { son = null; hedef = null; t.classList.remove("suruk"); }
-    else son = null;
+    son = null;
+    if (parmaklar.size === 0) { basla = null; hedef = null; t.classList.remove("suruk"); }
   };
   t.addEventListener("pointerup", birak);
   t.addEventListener("pointercancel", birak);
 
   t.addEventListener("wheel", (e) => {
-    const h = hedefBul(e.clientX, e.clientY), a = boyutAyari(h);
-    if (!a) return;
+    const a = boyutAyari(durum.secili);
+    if (!a) return;                          // seçim yoksa sayfa normal kayar
     e.preventDefault();
-    boyutla(h, a.al(), Math.exp(-e.deltaY * 0.0015));
+    boyutla(durum.secili, a.al(), Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
 })();
 
@@ -660,6 +718,7 @@ function dosyaAdi() {
 const paylasilabilir = !!navigator.canShare?.({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
 $("paylasBtn").hidden = !paylasilabilir;
 $("paylasBtn").addEventListener("click", async () => {
+  seciliBirak();                 // kesik çizgili çerçeve afişe girmesin
   await cizimSirasi;
   // Dosya eşzamanlı hazırlanır: iPhone, paylaş menüsünü ancak dokunuşun hemen ardından açar
   const veri = atob($("tuval").toDataURL("image/jpeg", 0.93).split(",")[1]);
@@ -675,6 +734,7 @@ $("paylasBtn").addEventListener("click", async () => {
 
 // İndirme
 $("indirBtn").addEventListener("click", async () => {
+  seciliBirak();                 // kesik çizgili çerçeve afişe girmesin
   await cizimSirasi;
   const ad = dosyaAdi();
   $("tuval").toBlob((blob) => {

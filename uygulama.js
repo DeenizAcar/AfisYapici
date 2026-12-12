@@ -523,14 +523,15 @@ function ayarlariGoster() {
 }
 
 // ---------- geri al / yinele ----------
-// Yalnızca afiş üzerindeki hareketler geri alınır: sürükleme (parmak / fare) ve boyutlandırma (iki parmak / fare tekerleği).
-// Yan paneldeki ayarlar, yazı ve başlık metinleri, çift dokunmayla hizalama geçmişe girmez.
+// Geri alınanlar: afiş üzerindeki sürükleme (parmak / fare) ve boyutlandırma (iki parmak / fare tekerleği),
+// yazının ve 3 başlığın renk değişimi (renk menüsünden ya da yan paneldeki renk kutusundan).
+// Yan paneldeki diğer ayarlar, yazı ve başlık metinleri, çift dokunmayla hizalama geçmişe girmez.
 // Her hareket, değiştirdiği alanların önceki ve sonraki değeri olarak saklanır; geri alma yalnızca o alanlara dokunur.
 const gecmis = { liste: [], yer: 0, once: null, zamanlayici: null };
 function hareketAlanlari() {
   const v = {};
-  for (const a of ["zoom", "kx", "ky", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly"]) v[a] = durum[a];
-  durum.basliklar.forEach((b, i) => { v[`b${i}.tx`] = b.tx; v[`b${i}.ty`] = b.ty; v[`b${i}.boyut`] = b.boyut; });
+  for (const a of ["zoom", "kx", "ky", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
+  durum.basliklar.forEach((b, i) => { v[`b${i}.tx`] = b.tx; v[`b${i}.ty`] = b.ty; v[`b${i}.boyut`] = b.boyut; v[`b${i}.renk`] = b.renk; });
   return v;
 }
 function alanYaz(ad, deger) {
@@ -591,7 +592,8 @@ $("zoom").addEventListener("input", (e) => { durum.zoom = e.target.value / 100; 
 $("yaziBoyut").addEventListener("input", (e) => { durum.yaziBoyut = +e.target.value; degisti(); });
 // Konum listesinden seçim yapınca elle sürüklenmiş kayma sıfırlanır
 $("yaziKonum").addEventListener("change", (e) => { durum.yaziKonum = e.target.value; durum.tx = durum.ty = 0; degisti(); });
-$("yaziRenk").addEventListener("input", (e) => { durum.yaziRenk = e.target.value; degisti(); });
+$("yaziRenk").addEventListener("input", (e) => { hareketBasla(); durum.yaziRenk = e.target.value; degisti(); });
+$("yaziRenk").addEventListener("change", () => hareketBitti());   // renk seçici kapanınca tek adım
 $("yaziStil").addEventListener("change", (e) => { durum.yaziStil = e.target.value; degisti(); });
 $("font").addEventListener("change", (e) => { durum.font = e.target.value; degisti(); });
 for (const f of FONTLAR) $("font").append(new Option(f.ad, f.aile));
@@ -635,7 +637,8 @@ function basliklariKur() {
     boyut.addEventListener("input", () => { b.boyut = +boyut.value; degisti(); });
     const renk = document.createElement("input");
     renk.type = "color"; renk.value = b.renk; renk.dataset.baslikRenk = i;
-    renk.addEventListener("input", () => { b.renk = renk.value; degisti(); });
+    renk.addEventListener("input", () => { hareketBasla(); b.renk = renk.value; degisti(); });
+    renk.addEventListener("change", () => hareketBitti());
     alan.append(etiket("Metin", metin), etiket("Stil", stil), etiket("Font", font), etiket("Boyut", boyut), etiket("Renk", renk));
     d.append(ozet, alan);
     kutu.append(d);
@@ -836,10 +839,12 @@ const RENK_PALETI = [
 const renkGirdisi = (h) => h === "yazi" ? $("yaziRenk") : document.querySelector(`[data-baslik-renk="${h[1]}"]`);
 const renkAl = (h) => h === "yazi" ? durum.yaziRenk : durum.basliklar[+h[1]].renk;
 function renkVer(h, renk) {
+  hareketBasla();
   if (h === "yazi") durum.yaziRenk = renk; else durum.basliklar[+h[1]].renk = renk;
   const g = renkGirdisi(h);
   if (g) g.value = renk;
   degisti();
+  hareketBitti();                // menüden renk seçimi tek adım olarak geçmişe girer
 }
 // Menü açıkken rengi değişecek öğe kesik çizgili çerçeve içinde gösterilir; menü kapanınca çerçeve kalkar
 function renkMenusuKapat() {

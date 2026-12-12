@@ -18,7 +18,7 @@ gunler/
 ```
 
 - Dosya adı sitede isim olarak gösterilir (`03 Kar Taneleri.png` → "Kar Taneleri"). Sadece numara verirseniz (`3.png`) "Arka plan 3" yazar.
-- Katman sırası: **arka plan → içerik → yazı → başlıklar → logo**. `logo.png` her afişte bulunur (varsayılan sağ alt; sürüklenip büyütülüp küçültülebilir). Seçilen yazı son sayfada elle düzenlenebilir. Son sayfada ayrıca 3 başlık alanı vardır; her birinin fontu, stili, rengi ve boyutu ayrı ayarlanır ve sürüklenerek taşınır. Afişin boyutu arka planın boyutudur (1080 pikselden darsa 1080'e büyütülür). İçerik ve yazı arka planın ortasındaki alana yerleşir
+- Katman sırası: **arka plan → içerik → yazı → başlıklar → logo**. `logo.png` her afişte bulunur (varsayılan sağ alt; sürüklenip büyütülüp küçültülebilir). Seçilen yazı son sayfada elle düzenlenebilir. Son sayfada ayrıca 3 başlık alanı vardır; her birinin fontu, stili, rengi ve boyutu ayrı ayarlanır ve sürüklenerek taşınır. Afiş üzerinde iki parmakla (bilgisayarda fare tekerleğiyle) içerik, yazı, başlıklar ve logo büyütülüp küçültülür. Afişin boyutu arka planın boyutudur (1080 pikselden darsa 1080'e büyütülür). İçerik ve yazı arka planın ortasındaki alana yerleşir
   (içerik üstte, yazı altta; içerik seçilmezse yazı ortalanır). İçerik ve yazı afişin üzerinde sürüklenerek taşınabilir; yazı için stil (kabartmalı 3D, beyaz kenarlı, düz), font, boyut ve renk seçilebilir.
 - Yazı PNG ise arka planla aynı boyutta, şeffaf arka planlı olmalıdır. `.txt` ise site yazıyı kendisi basar; boyut, konum ve renk ayarlanabilir.
 

@@ -389,7 +389,7 @@ function goster(adim) {
     $("zoomAyar").hidden = !durum.icerik;
     const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı", "başlıkları"].filter(Boolean);
     $("ipucu").hidden = false;
-    $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilirsin.`;
+    $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, iki parmakla (bilgisayarda fare tekerleğiyle) büyütüp küçültebilirsin.`;
     $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
     $("zoom").value = Math.round(durum.zoom * 100);
     $("font").value = durum.font;
@@ -524,6 +524,7 @@ function basliklariKur() {
     font.addEventListener("change", () => { b.font = font.value; degisti(); });
     const boyut = document.createElement("input");
     Object.assign(boyut, { type: "range", min: 1.5, max: 14, step: 0.1, value: b.boyut });
+    boyut.dataset.baslikBoyut = i;
     boyut.addEventListener("input", () => { b.boyut = +boyut.value; degisti(); });
     const renk = document.createElement("input");
     renk.type = "color"; renk.value = b.renk;
@@ -534,24 +535,66 @@ function basliklariKur() {
   });
 }
 
-// Sürükleyerek taşıma: tıklanan yerde logo varsa logo, başlık varsa başlık, yazı varsa yazı, yoksa içerik taşınır
+// Boyutlandırılabilen öğeler: değeri oku / yaz (aynı sınırlarla) ve yan paneldeki kaydırıcıyı eşle
+function boyutAyari(hedef) {
+  if (hedef === "icerik") return { al: () => durum.zoom, ver: (v) => (durum.zoom = v), min: 0.3, max: 2, kaydirici: $("zoom"), carpan: 100 };
+  if (hedef === "yazi") return { al: () => durum.yaziBoyut, ver: (v) => (durum.yaziBoyut = v), min: 1.5, max: 9, kaydirici: $("yaziBoyut"), carpan: 1 };
+  if (hedef === "logo") return { al: () => durum.logoBoyut, ver: (v) => (durum.logoBoyut = v), min: 0.5, max: 2.5, kaydirici: $("logoBoyut"), carpan: 100 };
+  if (hedef?.[0] === "b") {
+    const i = +hedef[1], b = durum.basliklar[i];
+    return { al: () => b.boyut, ver: (v) => (b.boyut = v), min: 1.5, max: 14, kaydirici: document.querySelector(`[data-baslik-boyut="${i}"]`), carpan: 1 };
+  }
+  return null;
+}
+function boyutla(hedef, baslangic, oran) {
+  const a = boyutAyari(hedef);
+  if (!a) return;
+  const v = Math.max(a.min, Math.min(a.max, baslangic * oran));
+  a.ver(v);
+  if (a.kaydirici) a.kaydirici.value = a.carpan === 100 ? Math.round(v * 100) : v;
+  degisti();
+}
+
+// Afiş üzerinde: tek parmak / fare sürükleyerek taşır, iki parmak açıp kapatarak boyutlandırır,
+// fare tekerleği üzerindeki öğeyi büyütür/küçültür.
+// Öncelik: logo, başlık, yazı, içerik
 (() => {
   const t = $("tuval");
-  let son = null, hedef = null;
+  const parmaklar = new Map();              // pointerId -> [clientX, clientY]
+  let son = null, hedef = null, tutam = null;
   const icinde = (k, x, y, pay) => k && x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
-  t.addEventListener("pointerdown", (e) => {
+  const hedefBul = (cx, cy) => {
     const r = t.getBoundingClientRect();
-    const x = (e.clientX - r.left) * (t.width / r.width), y = (e.clientY - r.top) * (t.height / r.height);
+    const x = (cx - r.left) * (t.width / r.width), y = (cy - r.top) * (t.height / r.height);
     const pay = t.width * 0.01;
     const baslik = [0, 1, 2].find((i) => icinde(durum.kutular["b" + i], x, y, pay));
-    hedef = icinde(durum.kutular.logo, x, y, 0) ? "logo" : baslik !== undefined ? "b" + baslik : icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
+    return icinde(durum.kutular.logo, x, y, 0) ? "logo" : baslik !== undefined ? "b" + baslik : icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
+  };
+  const mesafe = () => { const [a, b] = [...parmaklar.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+
+  t.addEventListener("pointerdown", (e) => {
+    parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
+    try { t.setPointerCapture(e.pointerId); } catch { /* bazı tarayıcılar reddedebilir */ }
+    if (parmaklar.size === 2) {
+      // İkinci parmak: sürükleme biter, iki parmağın arasındaki (ya da ilk parmağın altındaki) öğe boyutlanır
+      const [a, b] = [...parmaklar.values()];
+      const h = hedef || hedefBul((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || hedefBul(b[0], b[1]);
+      const ayar = boyutAyari(h);
+      tutam = ayar ? { hedef: h, mesafe: mesafe(), deger: ayar.al() } : null;
+      son = null;
+      return;
+    }
+    if (parmaklar.size > 2) return;
+    hedef = hedefBul(e.clientX, e.clientY);
     if (!hedef) return;
     son = [e.clientX, e.clientY];
-    t.setPointerCapture(e.pointerId);
     t.classList.add("suruk");
   });
   t.addEventListener("pointermove", (e) => {
-    if (!son) return;
+    if (!parmaklar.has(e.pointerId)) return;
+    parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
+    if (tutam && parmaklar.size === 2) { boyutla(tutam.hedef, tutam.deger, mesafe() / tutam.mesafe); return; }
+    if (!son || parmaklar.size !== 1) return;
     const r = t.getBoundingClientRect();
     const dx = (e.clientX - son[0]) / r.width, dy = (e.clientY - son[1]) / r.height;
     const sinirla = (v) => Math.max(-0.5, Math.min(0.5, v));
@@ -571,9 +614,22 @@ function basliklariKur() {
     son = [e.clientX, e.clientY];
     degisti();
   });
-  const bitir = () => { son = null; hedef = null; t.classList.remove("suruk"); };
-  t.addEventListener("pointerup", bitir);
-  t.addEventListener("pointercancel", bitir);
+  const birak = (e) => {
+    parmaklar.delete(e.pointerId);
+    if (parmaklar.size < 2) tutam = null;
+    // Boyutlandırma bittikten sonra kalan parmak öğeyi zıplatmasın: tüm parmaklar kalkana kadar taşıma yok
+    if (parmaklar.size === 0) { son = null; hedef = null; t.classList.remove("suruk"); }
+    else son = null;
+  };
+  t.addEventListener("pointerup", birak);
+  t.addEventListener("pointercancel", birak);
+
+  t.addEventListener("wheel", (e) => {
+    const h = hedefBul(e.clientX, e.clientY), a = boyutAyari(h);
+    if (!a) return;
+    e.preventDefault();
+    boyutla(h, a.al(), Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
 })();
 
 function dosyaAdi() {

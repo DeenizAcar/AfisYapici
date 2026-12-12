@@ -20,7 +20,7 @@ Yarım iş yok. Her şey `main`de ve sitede yayında.
 - Afiş üzerinde çift tıklama / çift dokunma: başlıklar, içerik ve yazı yatayda ortalanır; logo sağ kenara hizalanır. Dikey yer korunur.
 - Son sayfada afişin üstünde sağda yazısız geri al / yinele butonları (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z). Kullanıcı isteğiyle YALNIZCA afiş üzerindeki sürükleme ve boyutlandırma (iki parmak / fare tekerleği) geçmişe girer; yan panel, metinler, çift dokunmayla hizalama ve seçim girmez. Her adım yalnızca değişen alanların önceki/sonraki değerini tutar, geri alma başka ayarlara dokunmaz. Afiş sayfasına her girişte geçmiş sıfırlanır.
 - Afişte öğe olmayan yerden parmakla yukarı/aşağı kaydırma sayfayı kaydırır (afiş touch-action: none olduğu için elle yapılıyor).
-- Yazı ve başlıklarda 0,5 sn basılı tutunca (bilgisayarda sağ tık) renk menüsü açılır: yalnızca 15 renklik palet (başlık, "Afişteki renkler" ve "Diğer renk…" kullanıcı isteğiyle kaldırıldı). Dışarı dokunma / Esc kapatır. Renk değişimi geri al geçmişine girmez.
+- Yazı ve başlıklarda 0,5 sn basılı tutunca (bilgisayarda sağ tık) renk menüsü açılır: yalnızca 15 renklik palet (başlık, "Afişteki renkler" ve "Diğer renk…" kullanıcı isteğiyle kaldırıldı). Menü açıkken o öğe kesik çizgili çerçevede (seçili) gösterilir; menü kapanınca (renk seçimi, dışarı dokunma, Esc) çerçeve kalkar. Menüyü kapatan dokunuş afişe iletilmez. Renk değişimi geri al geçmişine girmez.
 - Afişin altındaki kullanım ipucu yazısı kullanıcı isteğiyle kaldırıldı.
 - Küçük arka planlarda indirilen afiş en az 1080 piksel genişliğe büyütülür.
 - "PNG olarak indir" ve "Paylaş" (gerçek telefonda denendi, menü açıldı).

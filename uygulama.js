@@ -841,7 +841,12 @@ function renkVer(h, renk) {
   if (g) g.value = renk;
   degisti();
 }
-function renkMenusuKapat() { $("renkMenu").hidden = true; }
+// Menü açıkken rengi değişecek öğe kesik çizgili çerçeve içinde gösterilir; menü kapanınca çerçeve kalkar
+function renkMenusuKapat() {
+  if ($("renkMenu").hidden) return;
+  $("renkMenu").hidden = true;
+  seciliBirak();
+}
 function renkMenusuAc(h, x, y) {
   const m = $("renkMenu");
   m.replaceChildren();
@@ -857,6 +862,7 @@ function renkMenusuAc(h, x, y) {
   };
   for (const [a, r] of RENK_PALETI) secenek(a, r);
   m.hidden = false;
+  seciliYap(h);
   // Basılan yerin yanında, ekrandan taşmadan
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(x + 8, innerWidth - r.width - 8)) + "px";
@@ -864,7 +870,12 @@ function renkMenusuAc(h, x, y) {
   m.querySelector('[aria-selected="true"]')?.focus();
 }
 // Menü dışına dokunma, Esc, sayfa kaydırma ve afiş sayfasından çıkış menüyü kapatır
-document.addEventListener("pointerdown", (e) => { if (!$("renkMenu").hidden && !$("renkMenu").contains(e.target)) renkMenusuKapat(); }, true);
+// Menüyü kapatan dokunuş afişe ulaşmaz (öğeyi yeniden seçmesin, taşımasın)
+document.addEventListener("pointerdown", (e) => {
+  if ($("renkMenu").hidden || $("renkMenu").contains(e.target)) return;
+  renkMenusuKapat();
+  if (e.target === $("tuval")) e.stopPropagation();
+}, true);
 window.addEventListener("popstate", renkMenusuKapat);
 
 function dosyaAdi() {

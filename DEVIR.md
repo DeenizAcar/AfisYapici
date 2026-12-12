@@ -17,6 +17,7 @@ Yarım iş yok. Her şey `main`de ve sitede yayında.
 - "Çerçeve" adı sitede "Arka plan" oldu (klasör yine `cerceveler`). Yılbaşı'na 20 yeni arka plan (11–30) eklendi; aralarında ve eskilerle tekrar yoktu.
 - Son sayfada 3 başlık alanı: her birinin metni, stili, fontu, boyutu, rengi ayrı; sürüklenerek taşınır; boş başlık çizilmez. Başlıklar yeni afişe geçince korunur.
 - Afiş üzerinde iki parmakla (bilgisayarda fare tekerleğiyle) içerik, yazı, başlıklar ve logo büyütülüp küçültülür; yan paneldeki kaydırıcılar da eşlenir. Dokunma olaylarıyla tarayıcıda denendi, gerçek telefonda henüz denenmedi.
+- Afiş üzerinde çift tıklama / çift dokunma: başlıklar, içerik ve yazı yatayda ortalanır; logo sağ kenara hizalanır. Dikey yer korunur.
 - Küçük arka planlarda indirilen afiş en az 1080 piksel genişliğe büyütülür.
 - "PNG olarak indir" ve "Paylaş" (gerçek telefonda denendi, menü açıldı).
 

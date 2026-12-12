@@ -389,7 +389,7 @@ function goster(adim) {
     $("zoomAyar").hidden = !durum.icerik;
     const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı", "başlıkları"].filter(Boolean);
     $("ipucu").hidden = false;
-    $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, iki parmakla (bilgisayarda fare tekerleğiyle) büyütüp küçültebilirsin.`;
+    $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, çift tıklayarak ortalayabilir (logo sağa hizalanır), iki parmakla (bilgisayarda fare tekerleğiyle) büyütüp küçültebilirsin.`;
     $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
     $("zoom").value = Math.round(durum.zoom * 100);
     $("font").value = durum.font;
@@ -555,13 +555,24 @@ function boyutla(hedef, baslangic, oran) {
   degisti();
 }
 
-// Afiş üzerinde: tek parmak / fare sürükleyerek taşır, iki parmak açıp kapatarak boyutlandırır,
+// Çift tıklama / çift dokunma: başlık, içerik ve yazı yatayda ortalanır; logo sağ kenara hizalanır (dikey yeri korunur)
+function hizala(hedef) {
+  if (hedef === "logo") durum.lx = 0;
+  else if (hedef === "yazi") durum.tx = 0;
+  else if (hedef === "icerik") durum.kx = 0;
+  else if (hedef?.[0] === "b") durum.basliklar[+hedef[1]].tx = 0;
+  else return;
+  degisti();
+}
+
+// Afiş üzerinde: tek parmak / fare sürükleyerek taşır, çift tıklama hizalar, iki parmak açıp kapatarak boyutlandırır,
 // fare tekerleği üzerindeki öğeyi büyütür/küçültür.
 // Öncelik: logo, başlık, yazı, içerik
 (() => {
   const t = $("tuval");
   const parmaklar = new Map();              // pointerId -> [clientX, clientY]
   let son = null, hedef = null, tutam = null;
+  let sonDokunus = null;                     // çift tıklama / çift dokunma tespiti için
   const icinde = (k, x, y, pay) => k && x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
   const hedefBul = (cx, cy) => {
     const r = t.getBoundingClientRect();
@@ -586,7 +597,15 @@ function boyutla(hedef, baslangic, oran) {
     }
     if (parmaklar.size > 2) return;
     hedef = hedefBul(e.clientX, e.clientY);
-    if (!hedef) return;
+    if (!hedef) { sonDokunus = null; return; }
+    // Fare çift tıklaması da parmakla çift dokunma da aynı yoldan algılanır
+    const simdi = performance.now(), d = sonDokunus;
+    if (d && d.hedef === hedef && simdi - d.zaman < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 30) {
+      sonDokunus = null;
+      hizala(hedef);
+      return;                                  // bu dokunuşla sürükleme başlamaz
+    }
+    sonDokunus = { hedef, zaman: simdi, x: e.clientX, y: e.clientY };
     son = [e.clientX, e.clientY];
     t.classList.add("suruk");
   });

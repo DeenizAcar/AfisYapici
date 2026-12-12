@@ -678,7 +678,7 @@ function hizala(hedef) {
 // Afiş üzerinde:
 //  - sürükleme parmağın altındaki öğeyi taşır; başka öğe sürüklenirse seçim kalkar
 //  - tek dokunuş öğeyi boyutlandırma için seçer (kesik çizgili çerçeve); aynı öğeye yine dokununca seçim biter.
-//    Seçim varken başka öğeye dokunma (dokunuş, sürükleme, basılı tutma) eski seçimi kaldırır.
+//    Seçim varken başka öğeye tek dokunuş seçimi ona geçirir; sürükleme ve basılı tutma eski seçimi kaldırır.
 //  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
 //  - çift tıklama / çift dokunma hizalar
 //  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü açar
@@ -803,9 +803,8 @@ function hizala(hedef) {
     if (parmaklar.size === 0) hareketBitti();   // sürükleme / boyutlandırma tek adım olarak kaydedilir
     // Kımıldamadan tek dokunuş: seçimi aç / kapat / değiştir
     if (e.type === "pointerup" && basla && !basla.kaydi && parmaklar.size === 0 && basla.hedef) {
-      // Seçili öğeye dokunmak seçimi bitirir, başka öğeye dokunmak eski seçimi kaldırır (yenisini seçmez),
-      // seçim yokken dokunmak o öğeyi seçer
-      seciliYap(durum.secili ? null : basla.hedef);
+      // Seçili öğeye dokunmak seçimi bitirir; başka öğeye dokunmak seçimi o öğeye geçirir
+      seciliYap(durum.secili === basla.hedef ? null : basla.hedef);
       sonDokunus = { hedef: basla.hedef, zaman: performance.now(), x: basla.x, y: basla.y, onceki: basla.onceki };
     }
     if (parmaklar.size < 2) tutam = null;

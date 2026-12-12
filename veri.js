@@ -5,44 +5,124 @@ window.AFIS_VERI = {
       "ad": "Yılbaşı",
       "cerceveler": [
         {
-          "ad": "Çerçeve 1",
+          "ad": "Arka plan 1",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/01.jpg"
         },
         {
-          "ad": "Çerçeve 2",
+          "ad": "Arka plan 2",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/02.jpg"
         },
         {
-          "ad": "Çerçeve 3",
+          "ad": "Arka plan 3",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/03.jpg"
         },
         {
-          "ad": "Çerçeve 4",
+          "ad": "Arka plan 4",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/04.jpg"
         },
         {
-          "ad": "Çerçeve 5",
+          "ad": "Arka plan 5",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/05.jpg"
         },
         {
-          "ad": "Çerçeve 6",
+          "ad": "Arka plan 6",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/06.jpg"
         },
         {
-          "ad": "Çerçeve 7",
+          "ad": "Arka plan 7",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/07.jpg"
         },
         {
-          "ad": "Çerçeve 8",
+          "ad": "Arka plan 8",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/08.jpg"
         },
         {
-          "ad": "Çerçeve 9",
+          "ad": "Arka plan 9",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/09.jpg"
         },
         {
-          "ad": "Çerçeve 10",
+          "ad": "Arka plan 10",
           "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/10.jpg"
+        },
+        {
+          "ad": "Arka plan 11",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/11.jpg"
+        },
+        {
+          "ad": "Arka plan 12",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/12.jpg"
+        },
+        {
+          "ad": "Arka plan 13",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/13.jpg"
+        },
+        {
+          "ad": "Arka plan 14",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/14.jpg"
+        },
+        {
+          "ad": "Arka plan 15",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/15.jpg"
+        },
+        {
+          "ad": "Arka plan 16",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/16.jpg"
+        },
+        {
+          "ad": "Arka plan 17",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/17.jpg"
+        },
+        {
+          "ad": "Arka plan 18",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/18.jpg"
+        },
+        {
+          "ad": "Arka plan 19",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/19.jpg"
+        },
+        {
+          "ad": "Arka plan 20",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/20.jpg"
+        },
+        {
+          "ad": "Arka plan 21",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/21.jpg"
+        },
+        {
+          "ad": "Arka plan 22",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/22.jpg"
+        },
+        {
+          "ad": "Arka plan 23",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/23.jpg"
+        },
+        {
+          "ad": "Arka plan 24",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/24.jpg"
+        },
+        {
+          "ad": "Arka plan 25",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/25.jpg"
+        },
+        {
+          "ad": "Arka plan 26",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/26.jpg"
+        },
+        {
+          "ad": "Arka plan 27",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/27.jpg"
+        },
+        {
+          "ad": "Arka plan 28",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/28.jpg"
+        },
+        {
+          "ad": "Arka plan 29",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/29.jpg"
+        },
+        {
+          "ad": "Arka plan 30",
+          "dosya": "gunler/01%20Y%C4%B1lba%C5%9F%C4%B1/cerceveler/30.jpg"
         }
       ],
       "icerikler": [
@@ -326,35 +406,35 @@ window.AFIS_VERI = {
       "ad": "Cuma",
       "cerceveler": [
         {
-          "ad": "Çerçeve 1",
+          "ad": "Arka plan 1",
           "dosya": "gunler/02%20Cuma/cerceveler/01.webp"
         },
         {
-          "ad": "Çerçeve 2",
+          "ad": "Arka plan 2",
           "dosya": "gunler/02%20Cuma/cerceveler/02.webp"
         },
         {
-          "ad": "Çerçeve 3",
+          "ad": "Arka plan 3",
           "dosya": "gunler/02%20Cuma/cerceveler/03.webp"
         },
         {
-          "ad": "Çerçeve 4",
+          "ad": "Arka plan 4",
           "dosya": "gunler/02%20Cuma/cerceveler/04.webp"
         },
         {
-          "ad": "Çerçeve 5",
+          "ad": "Arka plan 5",
           "dosya": "gunler/02%20Cuma/cerceveler/05.webp"
         },
         {
-          "ad": "Çerçeve 6",
+          "ad": "Arka plan 6",
           "dosya": "gunler/02%20Cuma/cerceveler/06.webp"
         },
         {
-          "ad": "Çerçeve 7",
+          "ad": "Arka plan 7",
           "dosya": "gunler/02%20Cuma/cerceveler/07.webp"
         },
         {
-          "ad": "Çerçeve 8",
+          "ad": "Arka plan 8",
           "dosya": "gunler/02%20Cuma/cerceveler/08.webp"
         }
       ],

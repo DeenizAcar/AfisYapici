@@ -1,7 +1,7 @@
 "use strict";
 
 const VERI = window.AFIS_VERI || { gunler: [] };
-const ADIMLAR = ["Gün seç", "Çerçeve seç", "İçerik seç", "Yazı seç", "Afişin hazır"];
+const ADIMLAR = ["Gün seç", "Arka plan seç", "İçerik seç", "Yazı seç", "Afişin hazır"];
 const $ = (id) => document.getElementById(id);
 
 const durum = {
@@ -13,6 +13,7 @@ const durum = {
   yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
   kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
   logoBoyut: 1, lx: 0, ly: 0,            // logo boyutu ve sağ alt köşeden kayması
+  basliklar: [],                         // son sayfadaki 3 başlık (BASLIK_VARSAYILAN'dan kurulur)
   kaydedildi: true,                      // son afiş indirildi mi
   cikisIzni: false,
 };
@@ -36,7 +37,7 @@ function boyutAl(cerceveImg) {
   return cerceveImg ? [cerceveImg.naturalWidth || 1080, cerceveImg.naturalHeight || 1080] : [1080, 1080];
 }
 
-// Çerçevenin ortasındaki boş alan (oran olarak). İçerik ve yazı bu alana yerleşir.
+// Arka planın ortasındaki alan (oran olarak). İçerik ve yazı bu alana yerleşir.
 const ALAN = { x: 0.2, y: 0.16, w: 0.6, h: 0.68 };
 
 // İçerik kutusu: yazı varsa alanın üst kısmı, yoksa tamamı
@@ -182,17 +183,51 @@ function metinYaz(ctx, metin, W, H, ayar) {
   const y0 = (konum === "ust" ? ust + ara / 2
     : konum === "orta" ? (ust + alt - toplam) / 2 + ara / 2
     : alt - toplam + ara / 2) + (ayar.ty || 0) * H;
+  stilliYaz(ctx, satirlar, x, y0, ara, boyut, ayar.yaziRenk, stil);
+  const genis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
+  return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
+}
+
+// Satırları seçilen stilde basar (düz, kabartmalı, kabartmalı + beyaz kenar)
+function stilliYaz(ctx, satirlar, x, y0, ara, boyut, renk, stil) {
   if (stil === "duz") {
-    ctx.fillStyle = ayar.yaziRenk;
+    ctx.save();
+    ctx.fillStyle = renk;
     ctx.shadowColor = "rgba(255,255,255,.8)";
     ctx.shadowBlur = boyut * 0.3;
     satirlar.forEach((s, i) => ctx.fillText(s, x, y0 + i * ara));
-    ctx.shadowColor = "transparent";
+    ctx.restore();
   } else {
-    kabartmaYaz(ctx, satirlar, x, y0, ara, boyut, ayar.yaziRenk, stil === "kabartma-kenar");
+    kabartmaYaz(ctx, satirlar, x, y0, ara, boyut, renk, stil === "kabartma-kenar");
   }
+}
+
+// Son sayfadaki 3 başlık: her birinin kendi metni, fontu, stili, rengi ve boyutu var; sürüklenerek taşınır.
+// y: varsayılan dikey yeri (afiş yüksekliğine oranla)
+const BASLIK_VARSAYILAN = [
+  { metin: "", font: "Lobster", stil: "kabartma", renk: "#d32f2f", boyut: 7, y: 0.09 },
+  { metin: "", font: "Montserrat", stil: "kabartma-kenar", renk: "#0d47a1", boyut: 4.5, y: 0.19 },
+  { metin: "", font: "Dancing Script", stil: "kabartma-kenar", renk: "#1b5e20", boyut: 4.5, y: 0.91 },
+];
+const baslikSifirla = () => BASLIK_VARSAYILAN.map((b) => ({ ...b, tx: 0, ty: 0 }));
+
+function baslikYaz(ctx, b, W, H) {
+  const f = fontBul(b.font);
+  const satirlar = b.metin.split(/\n/).map((s) => s.trim()).filter(Boolean);
+  let boyut = W * b.boyut / 100 * (f.carpan || 1);
+  ctx.font = fontYazisi(f, boyut);
+  // Afişin genişliğine sığmayan başlık küçültülür
+  const enGenis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
+  if (enGenis > W * 0.94) { boyut *= W * 0.94 / enGenis; ctx.font = fontYazisi(f, boyut); }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const ara = boyut * (b.stil === "duz" ? 1.25 : 1.32);
+  const toplam = ara * satirlar.length;
+  const x = W / 2 + b.tx * W;
+  const y0 = b.y * H - toplam / 2 + ara / 2 + b.ty * H;
+  stilliYaz(ctx, satirlar, x, y0, ara, boyut, b.renk, b.stil);
   const genis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
-  return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
+  return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };
 }
 
 // Her afişte bulunan logo (en üst katman). Varsayılan yeri sağ alt köşe; sürüklenip büyütülüp küçültülebilir.
@@ -216,24 +251,29 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   if (yazi?.metin) {
     try { await document.fonts.load(fontYazisi(fontBul(ayar.font), 40), yazi.metin); } catch { /* yedek font kullanılır */ }
   }
+  const basliklar = (ayar.basliklar || []).map((b, i) => ({ ...b, i })).filter((b) => b.metin.trim());
+  await Promise.all(basliklar.map((b) => document.fonts.load(fontYazisi(fontBul(b.font), 40), b.metin).catch(() => {})));
   const [W0, H0] = boyutAl(cImg);
-  const olcek = hedefGenislik ? hedefGenislik / W0 : 1;
+  // Küçük arka planlar indirilen afişte en az 1080 piksel genişliğe büyütülür
+  const olcek = hedefGenislik ? hedefGenislik / W0 : Math.max(1, AFIS_EN_AZ / W0);
   const W = Math.round(W0 * olcek), H = Math.round(H0 * olcek);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
-  // Katmanlar: çerçeve (arka plan) → içerik (ortadaki alanda) → yazı → logo
+  // Katmanlar: arka plan (cerceveler klasörü) → içerik (ortadaki alanda) → yazı → logo
   const kutular = {};
   if (cImg) ctx.drawImage(cImg, 0, 0, W, H);
   if (iImg) kutular.icerik = icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
   if (yImg) sigdir(ctx, yImg, W, H);
   else if (yazi && yazi.metin) kutular.yazi = metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
+  for (const b of basliklar) kutular["b" + b.i] = baslikYaz(ctx, b, W, H);
   kutular.logo = logoCiz(ctx, lImg, W, H, ayar);
   return kutular;
 }
 
+const AFIS_EN_AZ = 1080;
 const VARSAYILAN_AYAR = { logoBoyut: 1, lx: 0, ly: 0, zoom: 1, kx: 0, ky: 0, tx: 0, ty: 0, yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma" };
 
 async function kucukResim(katmanlar) {
@@ -306,13 +346,13 @@ function goster(adim) {
       ust.textContent = g.ad;
       izgara.append(kart({
         ust, ad: g.ad,
-        alt: `${g.cerceveler.length} çerçeve · ${g.icerikler.length} içerik · ${g.yazilar.length} yazı`,
+        alt: `${g.cerceveler.length} arka plan · ${g.icerikler.length} içerik · ${g.yazilar.length} yazı`,
         sec: () => { durum.gun = g; ilerle(1); },
       }));
     }
   } else if (adim === 1) {
     const l = durum.gun.cerceveler;
-    if (!l.length) izgara.append(bosMesaj(`Bu gün için çerçeve yok. PNG dosyalarını ${klasorYolu("cerceveler")} klasörüne koyun.`));
+    if (!l.length) izgara.append(bosMesaj(`Bu gün için arka plan yok. JPG ya da PNG dosyalarını ${klasorYolu("cerceveler")} klasörüne koyun.`));
     for (const c of l) {
       const img = resimEl();
       izgara.append(kart({ ust: img, ad: c.ad, sec: () => { durum.cerceve = c; ilerle(2); } }));
@@ -323,7 +363,7 @@ function goster(adim) {
     const yok = document.createElement("div");
     yok.className = "metin-onizleme";
     yok.textContent = "İçerik olmadan devam et";
-    izgara.append(kart({ ust: yok, ad: "İçeriksiz", alt: "Sadece çerçeve ve yazı", sec: () => { durum.icerik = null; ilerle(3); } }));
+    izgara.append(kart({ ust: yok, ad: "İçeriksiz", alt: "Sadece arka plan ve yazı", sec: () => { durum.icerik = null; ilerle(3); } }));
     if (!l.length) izgara.append(bosMesaj(`Bu gün için henüz içerik görseli yok. Görselleri ${klasorYolu("icerikler")} klasörüne koyun.`));
     for (const i of l) {
       const img = resimEl();
@@ -347,7 +387,7 @@ function goster(adim) {
     $("metinAyar").hidden = !metinli;
     $("metin").value = durum.metin;
     $("zoomAyar").hidden = !durum.icerik;
-    const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı"].filter(Boolean);
+    const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı", "başlıkları"].filter(Boolean);
     $("ipucu").hidden = false;
     $("ipucu").textContent = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilirsin.`;
     $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
@@ -357,6 +397,7 @@ function goster(adim) {
     $("yaziBoyut").value = durum.yaziBoyut;
     $("yaziKonum").value = durum.yaziKonum;
     $("yaziRenk").value = durum.yaziRenk;
+    basliklariKur();
     afisiCiz();
   }
   window.scrollTo(0, 0);
@@ -450,7 +491,50 @@ for (const f of FONTLAR) $("font").append(new Option(f.ad, f.aile));
 // Fontları önceden yükle (Türkçe karakterlerle), ilk çizimde yedek font görünmesin
 for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİĞÜŞÖÇ Aa").catch(() => {});
 
-// Sürükleyerek taşıma: tıklanan yerde logo varsa logo, yazı varsa yazı, yoksa içerik taşınır
+// Başlık ayarları: her başlık için ayrı metin, stil, font, boyut ve renk
+function basliklariKur() {
+  if (durum.basliklar.length !== BASLIK_VARSAYILAN.length) durum.basliklar = baslikSifirla();
+  const kutu = $("basliklar");
+  kutu.replaceChildren();
+  durum.basliklar.forEach((b, i) => {
+    const d = document.createElement("details");
+    d.open = i === 0 || !!b.metin;
+    const ozet = document.createElement("summary");
+    ozet.textContent = `Başlık ${i + 1}`;
+    const kisa = document.createElement("small");
+    const kisaYaz = () => (kisa.textContent = b.metin ? b.metin.slice(0, 24) : "boş");
+    kisaYaz();
+    ozet.append(kisa);
+    const alan = document.createElement("div");
+    alan.className = "icerik-alan";
+    const etiket = (ad, el) => { const l = document.createElement("label"); l.append(ad, el); return l; };
+    const sec = (secenekler, deger) => {
+      const s = document.createElement("select");
+      for (const [v, ad] of secenekler) s.append(new Option(ad, v));
+      s.value = deger;
+      return s;
+    };
+    const metin = document.createElement("input");
+    metin.type = "text"; metin.value = b.metin; metin.placeholder = "Başlık yazın (boşsa görünmez)";
+    metin.spellcheck = true; metin.lang = "tr";
+    metin.addEventListener("input", () => { b.metin = metin.value; kisaYaz(); degisti(); });
+    const stil = sec([...$("yaziStil").options].map((o) => [o.value, o.text]), b.stil);
+    stil.addEventListener("change", () => { b.stil = stil.value; degisti(); });
+    const font = sec(FONTLAR.map((f) => [f.aile, f.ad]), b.font);
+    font.addEventListener("change", () => { b.font = font.value; degisti(); });
+    const boyut = document.createElement("input");
+    Object.assign(boyut, { type: "range", min: 1.5, max: 14, step: 0.1, value: b.boyut });
+    boyut.addEventListener("input", () => { b.boyut = +boyut.value; degisti(); });
+    const renk = document.createElement("input");
+    renk.type = "color"; renk.value = b.renk;
+    renk.addEventListener("input", () => { b.renk = renk.value; degisti(); });
+    alan.append(etiket("Metin", metin), etiket("Stil", stil), etiket("Font", font), etiket("Boyut", boyut), etiket("Renk", renk));
+    d.append(ozet, alan);
+    kutu.append(d);
+  });
+}
+
+// Sürükleyerek taşıma: tıklanan yerde logo varsa logo, başlık varsa başlık, yazı varsa yazı, yoksa içerik taşınır
 (() => {
   const t = $("tuval");
   let son = null, hedef = null;
@@ -459,7 +543,8 @@ for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİ�
     const r = t.getBoundingClientRect();
     const x = (e.clientX - r.left) * (t.width / r.width), y = (e.clientY - r.top) * (t.height / r.height);
     const pay = t.width * 0.01;
-    hedef = icinde(durum.kutular.logo, x, y, 0) ? "logo" : icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
+    const baslik = [0, 1, 2].find((i) => icinde(durum.kutular["b" + i], x, y, pay));
+    hedef = icinde(durum.kutular.logo, x, y, 0) ? "logo" : baslik !== undefined ? "b" + baslik : icinde(durum.kutular.yazi, x, y, pay) ? "yazi" : icinde(durum.kutular.icerik, x, y, 0) ? "icerik" : null;
     if (!hedef) return;
     son = [e.clientX, e.clientY];
     t.setPointerCapture(e.pointerId);
@@ -475,6 +560,11 @@ for (const f of FONTLAR) document.fonts.load(fontYazisi(f, 40), "ğüşıöçİ�
       const k = durum.kutular.logo, p = LOGO.bosluk, ph = p * t.width / t.height;
       durum.lx = Math.max(k.w / t.width + p - 1, Math.min(p, durum.lx + dx));
       durum.ly = Math.max(k.h / t.height + ph - 1, Math.min(ph, durum.ly + dy));
+    }
+    else if (hedef[0] === "b") {
+      const b = durum.basliklar[+hedef[1]];
+      b.tx = Math.max(-0.5, Math.min(0.5, b.tx + dx));
+      b.ty = Math.max(-b.y, Math.min(1 - b.y, b.ty + dy));
     }
     else if (hedef === "yazi") { durum.tx = sinirla(durum.tx + dx); durum.ty = sinirla(durum.ty + dy); }
     else { durum.kx = sinirla(durum.kx + dx); durum.ky = sinirla(durum.ky + dy); }

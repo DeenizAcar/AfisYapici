@@ -15,7 +15,7 @@ Bu proje iki ayrı Claude hesabıyla sırayla yürütülüyor. Hesaplar birbirin
 - Her silmede neyin silineceğini yazan "Sil" / "Vazgeç" onayı; çıkışta "Programdan çıkmak istiyor musunuz?"; kaydedilmemiş değişiklikte "Kaydetmeden çıkılsın mı?"; toplu veya geri alınamaz işlemde önce özet ve onay.
 
 ## Proje
-Bir şirketin (Volt Akü) sosyal medya afişleri: gün → çerçeve → içerik → yazı → hazır afiş. Saf HTML/CSS/JS, canvas. Katman sırası: çerçeve, içerik, yazı, logo.
+Bir şirketin (Volt Akü) sosyal medya afişleri: gün → arka plan → içerik → yazı → hazır afiş (+ son sayfada 3 başlık). Saf HTML/CSS/JS, canvas. Katman sırası: arka plan, içerik, yazı, başlıklar, logo. Sitede "Arka plan" denir; klasör adı yine `cerceveler`.
 
 - Site: https://deenizacar.github.io/AfisYapici/ — `main`e her push'ta GitHub Actions yayınlar. Başka dalda kalan iş siteye çıkmaz.
 - Görseller `gunler/NN Ad/{cerceveler,icerikler,yazilar}`; ekledikten sonra `node araclar/veri-olustur.mjs` (`veri.js` elle düzenlenmez). Dosya adındaki baştaki sayı sırayı belirler.

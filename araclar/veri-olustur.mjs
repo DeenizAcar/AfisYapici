@@ -2,8 +2,8 @@
 // Kullanım: node araclar/veri-olustur.mjs   (veya listeyi-guncelle.bat'a çift tıkla)
 //
 // Klasör yapısı:
-//   gunler/<NN Gün Adı>/cerceveler/*.png   -> çerçeveler (ortası şeffaf PNG)
-//   gunler/<NN Gün Adı>/icerikler/*.jpg    -> çerçevenin içine girecek görseller
+//   gunler/<NN Gün Adı>/cerceveler/*.png   -> arka planlar (JPG veya PNG)
+//   gunler/<NN Gün Adı>/icerikler/*.jpg    -> arka planın ortasına girecek görseller
 //   gunler/<NN Gün Adı>/yazilar/*.png|.txt -> yazı katmanı (şeffaf PNG) ya da düz metin
 // Baştaki "NN " sıralama içindir, sitede gösterilmez.
 
@@ -31,7 +31,7 @@ for (const klasor of existsSync(gunlerKlasoru) ? readdirSync(gunlerKlasoru).sort
   const tam = join(gunlerKlasoru, klasor);
   if (!statSync(tam).isDirectory()) continue;
 
-  // Dosya adı sadece numaraysa ("3.png") "Çerçeve 3" gibi bir ad verilir.
+  // Dosya adı sadece numaraysa ("3.png") "Arka plan 3" gibi bir ad verilir.
   const adVer = (d, etiket, i) => goster(d) || `${etiket} ${i + 1}`;
 
   const liste = (alt, etiket) =>
@@ -47,7 +47,7 @@ for (const klasor of existsSync(gunlerKlasoru) ? readdirSync(gunlerKlasoru).sort
 
   gunler.push({
     ad: goster(klasor) || klasor,
-    cerceveler: liste("cerceveler", "Çerçeve"),
+    cerceveler: liste("cerceveler", "Arka plan"),
     icerikler: liste("icerikler", "İçerik"),
     yazilar,
   });
@@ -59,5 +59,5 @@ const cikti =
 writeFileSync(join(kok, "veri.js"), cikti, "utf8");
 
 for (const g of gunler)
-  console.log(`${g.ad}: ${g.cerceveler.length} çerçeve, ${g.icerikler.length} içerik, ${g.yazilar.length} yazı`);
+  console.log(`${g.ad}: ${g.cerceveler.length} arka plan, ${g.icerikler.length} içerik, ${g.yazilar.length} yazı`);
 console.log("veri.js güncellendi.");

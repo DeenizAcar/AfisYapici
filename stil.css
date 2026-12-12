@@ -110,7 +110,15 @@ button:hover { border-color: var(--soluk); }
 .ayarlar label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
 #metinAyar { display: flex; flex-direction: column; gap: 14px; }
 #metinAyar[hidden], .ayarlar label[hidden], .ipucu[hidden] { display: none; }
-
+.basliklar { display: flex; flex-direction: column; gap: 8px; }
+.basliklar details { border: 1px solid var(--cizgi); border-radius: 10px; padding: 8px 10px; }
+.basliklar summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
+.basliklar summary small { font-weight: 400; color: var(--soluk); margin-left: 6px; }
+.basliklar .icerik-alan { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.basliklar input[type="text"] {
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--cizgi);
+  background: var(--zemin); color: var(--metin);
+}
 
 dialog {
   border: none; border-radius: 14px; padding: 22px; max-width: 360px;

@@ -158,7 +158,7 @@ function metinYaz(ctx, metin, W, H, ayar) {
   const f = fontBul(ayar.font);
   const stil = ayar.yaziStil || "duz";
   const aralik = stil === "duz" ? 1.25 : 1.32;
-  const maxW = W * ALAN.w * 0.92;
+  const maxW = W * 0.92;                 // yazı afişin soldan sağa tüm genişliğine yayılır (kenarlarda küçük pay)
   // Verilen harf boyutunda metni satırlara böler
   const sar = (b) => {
     ctx.font = fontYazisi(f, b);
@@ -554,6 +554,8 @@ function degisti() { durum.kaydedildi = false; afisiCiz(); }
 // Yan paneldeki ayarları durumdan doldurur (sayfa açılışında ve geri al / yinele sonrası)
 function ayarlariGoster() {
   $("metin").value = durum.metin;
+  $("zoomAyar").hidden = !durum.icerik;
+  ozetGuncelle();
   $("logoBoyut").value = Math.round(durum.logoBoyut * 100);
   $("zoom").value = Math.round(durum.zoom * 100);
   $("font").value = durum.font;
@@ -566,13 +568,13 @@ function ayarlariGoster() {
 
 // ---------- geri al / yinele ----------
 // Geri alınanlar: afiş üzerindeki sürükleme (parmak / fare) ve boyutlandırma (iki parmak / fare tekerleği),
-// yazının ve 3 başlığın renk değişimi (renk menüsünden ya da yan paneldeki renk kutusundan).
+// yazının ve 3 başlığın renk değişimi (renk menüsünden ya da yan paneldeki renk kutusundan), içeriğin kaldırılması.
 // Yan paneldeki diğer ayarlar, yazı ve başlık metinleri, çift dokunmayla hizalama geçmişe girmez.
 // Her hareket, değiştirdiği alanların önceki ve sonraki değeri olarak saklanır; geri alma yalnızca o alanlara dokunur.
 const gecmis = { liste: [], yer: 0, once: null, zamanlayici: null };
 function hareketAlanlari() {
   const v = {};
-  for (const a of ["zoom", "kx", "ky", "aci", "yaziAci", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
+  for (const a of ["icerik", "zoom", "kx", "ky", "aci", "yaziAci", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
   durum.basliklar.forEach((b, i) => { v[`b${i}.tx`] = b.tx; v[`b${i}.ty`] = b.ty; v[`b${i}.boyut`] = b.boyut; v[`b${i}.renk`] = b.renk; v[`b${i}.aci`] = b.aci || 0; });
   return v;
 }
@@ -988,12 +990,14 @@ function icerikMenusuAc(x, y) {
   b.focus();
 }
 function icerikKaldir() {
+  hareketBasla();                // kaldırma geri al / yinele ile geri getirilebilir
   durum.icerik = null;
   durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.aci = 0;
   $("zoomAyar").hidden = true;
   $("zoom").value = 100;
   ozetGuncelle();
   degisti();
+  hareketBitti();
 }
 // Menü dışına dokunma, Esc, sayfa kaydırma ve afiş sayfasından çıkış menüyü kapatır
 // Menüyü kapatan dokunuş afişe ulaşmaz (öğeyi yeniden seçmesin, taşımasın)

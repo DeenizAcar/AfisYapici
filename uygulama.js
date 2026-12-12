@@ -684,7 +684,7 @@ function hizala(hedef) {
 }
 
 // Afiş üzerinde:
-//  - sürükleme parmağın altındaki öğeyi taşır; seçimi değiştirmez
+//  - sürükleme parmağın altındaki öğeyi taşır; başka öğe sürüklenirse seçim kalkar
 //  - tek dokunuş öğeyi boyutlandırma için seçer (kesik çizgili çerçeve); aynı öğeye yine dokununca seçim biter,
 //    başka öğeye dokununca seçim ona geçer
 //  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
@@ -729,7 +729,7 @@ function hizala(hedef) {
       hizala(bulunan);
       return;
     }
-    // Seçim varken başka öğeye basılırsa: sürüklemeye başlanınca o öğe taşınır, seçim (çerçeve) olduğu yerde kalır.
+    // Seçim varken başka öğeye basılırsa: sürüklemeye başlanınca o öğe taşınır ve seçim (çerçeve) kalkar.
     // Kımıldamadan ikinci parmak gelirse boyutlandırma yine seçili öğeye uygulanır.
     hedef = !durum.secili || durum.secili === bulunan ? bulunan : null;
     if (!hedef) basla.aday = bulunan;
@@ -743,7 +743,8 @@ function hizala(hedef) {
     if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) {
       basla.kaydi = true; sonDokunus = null;
       if (basla.aday && !son && parmaklar.size === 1) {
-        hedef = basla.aday; basla.aday = null;    // seçim değişmez: çerçeve yeni öğeye geçmez, öğe yalnızca taşınır
+        hedef = basla.aday; basla.aday = null;    // öğe taşınır; seçim kalkar, çerçeve hiçbir öğede kalmaz
+        seciliBirak();
         son = [basla.x, basla.y];                // ilk kımıldama da taşımaya dahil
         t.classList.add("suruk");
       }

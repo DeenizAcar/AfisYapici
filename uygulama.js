@@ -10,6 +10,7 @@ const durum = {
   metin: "",                             // seçilen yazının son sayfada elle düzenlenmiş hali
   zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
   aci: 0,                                // içeriğin dönüş açısı (radyan, iki parmakla döndürülür)
+  yaziAci: 0,                            // yazının dönüş açısı (başlıklarınki her başlıkta: b.aci)
   tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
   yaziBoyut: 4.6, yaziKonum: "otomatik", yaziRenk: "#d32f2f", font: "Lobster", yaziStil: "kabartma",
   kutular: {},                           // son çizimde içerik ve yazının kapladığı alan (sürükleme için)
@@ -192,9 +193,21 @@ function metinYaz(ctx, metin, W, H, ayar) {
   const y0 = (konum === "ust" ? ust + ara / 2
     : konum === "orta" ? (ust + alt - toplam) / 2 + ara / 2
     : alt - toplam + ara / 2) + (ayar.ty || 0) * H;
-  stilliYaz(ctx, satirlar, x, y0, ara, boyut, ayar.yaziRenk, stil);
   const genis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
-  return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
+  const kutu = { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };   // sürükleme için yazının kutusu
+  aciliCiz(ctx, kutu, ayar.yaziAci, () => stilliYaz(ctx, satirlar, x, y0, ara, boyut, ayar.yaziRenk, stil));
+  return kutu;
+}
+
+// Çizimi kutunun merkezi etrafında verilen açıyla döndürür; kutuya açıyı ekler (seçim çerçevesi ve dokunma için)
+function aciliCiz(ctx, kutu, aci, ciz) {
+  if (!aci) { ciz(); return; }
+  const cx = kutu.x + kutu.w / 2, cy = kutu.y + kutu.h / 2;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(aci); ctx.translate(-cx, -cy);
+  ciz();
+  ctx.restore();
+  kutu.aci = aci;
 }
 
 // Satırları seçilen stilde basar (düz, kabartmalı, kabartmalı + beyaz kenar)
@@ -218,7 +231,7 @@ const BASLIK_VARSAYILAN = [
   { metin: "", font: "Montserrat", stil: "kabartma-kenar", renk: "#0d47a1", boyut: 4.5, y: 0.19 },
   { metin: "", font: "Dancing Script", stil: "kabartma-kenar", renk: "#1b5e20", boyut: 4.5, y: 0.91 },
 ];
-const baslikSifirla = () => BASLIK_VARSAYILAN.map((b) => ({ ...b, tx: 0, ty: 0 }));
+const baslikSifirla = () => BASLIK_VARSAYILAN.map((b) => ({ ...b, tx: 0, ty: 0, aci: 0 }));
 
 function baslikYaz(ctx, b, W, H) {
   const f = fontBul(b.font);
@@ -234,9 +247,10 @@ function baslikYaz(ctx, b, W, H) {
   const toplam = ara * satirlar.length;
   const x = W / 2 + b.tx * W;
   const y0 = b.y * H - toplam / 2 + ara / 2 + b.ty * H;
-  stilliYaz(ctx, satirlar, x, y0, ara, boyut, b.renk, b.stil);
   const genis = Math.max(...satirlar.map((s) => ctx.measureText(s).width));
-  return { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };
+  const kutu = { x: x - genis / 2, y: y0 - ara / 2, w: genis, h: toplam };
+  aciliCiz(ctx, kutu, b.aci, () => stilliYaz(ctx, satirlar, x, y0, ara, boyut, b.renk, b.stil));
+  return kutu;
 }
 
 // Her afişte bulunan logo (en üst katman). Varsayılan yeri sağ alt köşe; sürüklenip büyütülüp küçültülebilir.
@@ -414,7 +428,7 @@ function yaziSec(y) {
   durum.yazi = y;
   durum.metin = y.metin || "";
   durum.logoBoyut = 1; durum.lx = 0; durum.ly = 0;
-  durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.aci = 0; durum.tx = 0; durum.ty = 0;
+  durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.aci = 0; durum.yaziAci = 0; durum.tx = 0; durum.ty = 0;
   durum.kaydedildi = false;
   ilerle(4);
 }
@@ -558,8 +572,8 @@ function ayarlariGoster() {
 const gecmis = { liste: [], yer: 0, once: null, zamanlayici: null };
 function hareketAlanlari() {
   const v = {};
-  for (const a of ["zoom", "kx", "ky", "aci", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
-  durum.basliklar.forEach((b, i) => { v[`b${i}.tx`] = b.tx; v[`b${i}.ty`] = b.ty; v[`b${i}.boyut`] = b.boyut; v[`b${i}.renk`] = b.renk; });
+  for (const a of ["zoom", "kx", "ky", "aci", "yaziAci", "tx", "ty", "yaziBoyut", "logoBoyut", "lx", "ly", "yaziRenk"]) v[a] = durum[a];
+  durum.basliklar.forEach((b, i) => { v[`b${i}.tx`] = b.tx; v[`b${i}.ty`] = b.ty; v[`b${i}.boyut`] = b.boyut; v[`b${i}.renk`] = b.renk; v[`b${i}.aci`] = b.aci || 0; });
   return v;
 }
 function alanYaz(ad, deger) {
@@ -693,6 +707,14 @@ function boyutla(hedef, baslangic, oran) {
   degisti();
 }
 
+// Döndürülebilen öğeler: içerik, yazı ve 3 başlık (logo dönmez)
+function aciAyari(hedef) {
+  if (hedef === "icerik") return { al: () => durum.aci, ver: (v) => (durum.aci = v) };
+  if (hedef === "yazi") return { al: () => durum.yaziAci, ver: (v) => (durum.yaziAci = v) };
+  if (hedef?.[0] === "b") { const b = durum.basliklar[+hedef[1]]; return { al: () => b.aci || 0, ver: (v) => (b.aci = v) }; }
+  return null;
+}
+
 // Açıyı -180..180 dereceye getirir; düze (0°, ±90°, 180°) 3 dereceden yakınsa oraya oturtur
 function aciDuzelt(a) {
   a = Math.atan2(Math.sin(a), Math.cos(a));
@@ -716,7 +738,7 @@ function hizala(hedef) {
 //    Seçim varken başka öğeye tek dokunuş seçimi ona geçirir, boş yere tek dokunuş seçimi kaldırır;
 //    sürükleme ve basılı tutma eski seçimi kaldırır.
 //  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın);
-//    seçili öğe içerikse iki parmak (bilgisayarda Shift + tekerlek) onu döndürür de
+//    seçili öğe içerik, yazı ya da başlıksa iki parmak (bilgisayarda Shift + tekerlek) onu döndürür de
 //  - çift tıklama / çift dokunma hizalar
 //  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü, içerikte "Kaldır" menüsünü açar
 //  - öğe olmayan yerden parmakla yukarı / aşağı kaydırmak sayfayı kaydırır
@@ -758,7 +780,7 @@ function hizala(hedef) {
       // İkinci parmak: tek dokunuş ve sürükleme iptal; seçili öğe varsa boyutlanır
       basla = null; son = null; kaydir = null; basiliIptal();
       const ayar = parmaklar.size === 2 && boyutAyari(durum.secili);
-      tutam = ayar ? { mesafe: mesafe(), deger: ayar.al(), aci: parmakAcisi(), aci0: durum.aci } : null;
+      tutam = ayar ? { mesafe: mesafe(), deger: ayar.al(), aci: parmakAcisi(), aci0: aciAyari(durum.secili)?.al() } : null;
       return;
     }
     const bulunan = hedefBul(e.clientX, e.clientY);
@@ -821,8 +843,9 @@ function hizala(hedef) {
     }
     if (parmaklar.size === 2) {
       if (!tutam) return;
-      // İçerik iki parmakla aynı anda döndürülür de
-      if (durum.secili === "icerik") durum.aci = aciDuzelt(tutam.aci0 + parmakAcisi() - tutam.aci);
+      // İçerik, yazı ve başlıklar iki parmakla aynı anda döndürülür de
+      const donen = aciAyari(durum.secili);
+      if (donen) donen.ver(aciDuzelt(tutam.aci0 + parmakAcisi() - tutam.aci));
       boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe);
       return;
     }
@@ -883,9 +906,10 @@ function hizala(hedef) {
     if (!a) return;                          // seçim yoksa sayfa normal kayar
     e.preventDefault();
     hareketBasla();
-    // Bilgisayarda Shift + tekerlek içeriği döndürür (iki parmakla döndürmenin karşılığı)
-    if (e.shiftKey && durum.secili === "icerik") {
-      durum.aci = aciDuzelt(durum.aci + (e.deltaY || e.deltaX) * 0.002);
+    // Bilgisayarda Shift + tekerlek seçili öğeyi döndürür (iki parmakla döndürmenin karşılığı)
+    const donen = aciAyari(durum.secili);
+    if (e.shiftKey && donen) {
+      donen.ver(aciDuzelt(donen.al() + (e.deltaY || e.deltaX) * 0.002));
       degisti();
     } else boyutla(durum.secili, a.al(), Math.exp(-e.deltaY * 0.0015));
     // Tekerlek durunca tek adım olarak kaydedilir

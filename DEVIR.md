@@ -23,7 +23,7 @@ Yarım iş yok. Her şey `main`de ve sitede yayında.
 - Yazı ve başlıklarda 0,5 sn basılı tutunca (bilgisayarda sağ tık) renk menüsü açılır: yalnızca 15 renklik palet (başlık, "Afişteki renkler" ve "Diğer renk…" kullanıcı isteğiyle kaldırıldı). Menü açıkken o öğe kesik çizgili çerçevede (seçili) gösterilir; menü kapanınca (renk seçimi, dışarı dokunma, Esc) çerçeve kalkar. Menüyü kapatan dokunuş afişe iletilmez. Renk değişimi geri al geçmişine girer.
 - Afişin altındaki kullanım ipucu yazısı kullanıcı isteğiyle kaldırıldı.
 - İçerikte basılı tutunca (bilgisayarda sağ tık) "Kaldır" menüsü açılır (içerik çerçeveli gösterilir). Kaldır'a basınca "Sil/Vazgeç" kuralı gereği onay sorulur; onaylanınca afiş içeriksiz olur (boyut/konum sıfırlanır, özet "İçeriksiz" olur). Kaldırma geri al geçmişine girmez.
-- İçerik seçiliyken iki parmak onu aynı anda döndürür (bilgisayarda Shift + tekerlek). Açı `durum.aci` (radyan); 0°/±90°/180°'ye 3° yakınken oturur. Seçim çerçevesi ve dokunma alanı da döner. Döndürme geri al geçmişine girer; yeni yazı seçimi ve içerik kaldırma açıyı sıfırlar. Döndürme yalnızca içerikte var.
+- İçerik, yazı ve 3 başlık seçiliyken iki parmak onları aynı anda döndürür (bilgisayarda Shift + tekerlek). Açılar `durum.aci` (içerik), `durum.yaziAci`, her başlıkta `b.aci` (radyan); 0°/±90°/180°'ye 3° yakınken oturur. Seçim çerçevesi ve dokunma alanı da döner. Döndürme geri al geçmişine girer; yeni yazı seçimi içerik ve yazı açısını, içerik kaldırma içerik açısını sıfırlar; başlık açıları başlıklar gibi korunur. Logo dönmez.
 - Küçük arka planlarda indirilen afiş en az 1080 piksel genişliğe büyütülür.
 - "PNG olarak indir" ve "Paylaş" (gerçek telefonda denendi, menü açıldı).
 

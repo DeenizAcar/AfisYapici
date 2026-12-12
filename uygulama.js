@@ -678,7 +678,8 @@ function hizala(hedef) {
 // Afiş üzerinde:
 //  - sürükleme parmağın altındaki öğeyi taşır; başka öğe sürüklenirse seçim kalkar
 //  - tek dokunuş öğeyi boyutlandırma için seçer (kesik çizgili çerçeve); aynı öğeye yine dokununca seçim biter.
-//    Seçim varken başka öğeye tek dokunuş seçimi ona geçirir; sürükleme ve basılı tutma eski seçimi kaldırır.
+//    Seçim varken başka öğeye tek dokunuş seçimi ona geçirir, boş yere tek dokunuş seçimi kaldırır;
+//    sürükleme ve basılı tutma eski seçimi kaldırır.
 //  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
 //  - çift tıklama / çift dokunma hizalar
 //  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü açar
@@ -765,7 +766,10 @@ function hizala(hedef) {
   t.addEventListener("pointermove", (e) => {
     if (!parmaklar.has(e.pointerId)) return;
     parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
-    if (kaydir !== null && parmaklar.size === 1) { window.scrollBy(0, kaydir - e.clientY); kaydir = e.clientY; return; }
+    if (kaydir !== null && parmaklar.size === 1) {
+      if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) basla.kaydi = true;   // kaydırma, dokunuş sayılmaz
+      window.scrollBy(0, kaydir - e.clientY); kaydir = e.clientY; return;
+    }
     if (parmaklar.size === 2) { if (tutam) boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe); return; }
     if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) {
       basla.kaydi = true; sonDokunus = null; basiliIptal();
@@ -806,6 +810,10 @@ function hizala(hedef) {
       // Seçili öğeye dokunmak seçimi bitirir; başka öğeye dokunmak seçimi o öğeye geçirir
       seciliYap(durum.secili === basla.hedef ? null : basla.hedef);
       sonDokunus = { hedef: basla.hedef, zaman: performance.now(), x: basla.x, y: basla.y, onceki: basla.onceki };
+    }
+    // Afişin boş yerine (öğe olmayan) kımıldamadan tek dokunuş seçimi kaldırır
+    else if (e.type === "pointerup" && basla && !basla.kaydi && parmaklar.size === 0 && !basla.hedef) {
+      seciliBirak();
     }
     if (parmaklar.size < 2) tutam = null;
     // Boyutlandırma bittikten sonra kalan parmak öğeyi zıplatmasın: tüm parmaklar kalkana kadar taşıma yok

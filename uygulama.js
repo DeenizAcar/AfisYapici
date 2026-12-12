@@ -9,6 +9,7 @@ const durum = {
   gun: null, cerceve: null, icerik: null, yazi: null,
   metin: "",                             // seçilen yazının son sayfada elle düzenlenmiş hali
   zoom: 1, kx: 0, ky: 0,                 // içerik boyutu / kayması (afiş genişliğine/yüksekliğine oranla)
+  yerlesim: null,                        // son sayfada sabit yerleşim (bkz. yaziSec)
   aci: 0,                                // içeriğin dönüş açısı (radyan, iki parmakla döndürülür)
   yaziAci: 0,                            // yazının dönüş açısı (başlıklarınki her başlıkta: b.aci)
   tx: 0, ty: 0,                          // yazı kayması (afiş genişliğine/yüksekliğine oranla)
@@ -288,9 +289,13 @@ async function ciz(canvas, { cerceve, icerik, yazi }, ayar, hedefGenislik) {
   // Katmanlar: arka plan (cerceveler klasörü) → içerik (ortadaki alanda) → yazı → logo
   const kutular = {};
   if (cImg) ctx.drawImage(cImg, 0, 0, W, H);
-  if (iImg) kutular.icerik = icerikYerlestir(ctx, iImg, W, H, ayar, !!(yImg || yazi?.metin));
+  // Son sayfada yerleşim, sayfaya girildiği andaki duruma göre sabittir (ayar.yerlesim): içerik kaldırılınca
+  // ya da yazı silinince hiçbir öğe yer değiştirmez. Küçük resimlerde o anki duruma göre yerleşir.
+  const yaziYeri = ayar.yerlesim ? ayar.yerlesim.yazi : !!(yImg || yazi?.metin);
+  const icerikYeri = ayar.yerlesim ? ayar.yerlesim.icerik : !!iImg;
+  if (iImg) kutular.icerik = icerikYerlestir(ctx, iImg, W, H, ayar, yaziYeri);
   if (yImg) sigdir(ctx, yImg, W, H);
-  else if (yazi && yazi.metin) kutular.yazi = metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: !!iImg });
+  else if (yazi && yazi.metin) kutular.yazi = metinYaz(ctx, yazi.metin, W, H, { ...ayar, icerikVar: icerikYeri });
   for (const b of basliklar) kutular["b" + b.i] = baslikYaz(ctx, b, W, H);
   kutular.logo = logoCiz(ctx, lImg, W, H, ayar);
   return kutular;
@@ -426,6 +431,9 @@ function goster(adim) {
 
 function yaziSec(y) {
   durum.yazi = y;
+  // Afiş sayfasının yerleşimi: yazı seçildiği için yazıya yer ayrılır ("Kendi yazım" boş başlasa da),
+  // içerik o an varsa içerik de yer tutar. Sonradan içerik kaldırılsa da bu değişmez.
+  durum.yerlesim = { yazi: true, icerik: !!durum.icerik };
   durum.metin = y.metin || "";
   durum.logoBoyut = 1; durum.lx = 0; durum.ly = 0;
   durum.zoom = 1; durum.kx = 0; durum.ky = 0; durum.aci = 0; durum.yaziAci = 0; durum.tx = 0; durum.ty = 0;

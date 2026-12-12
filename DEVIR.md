@@ -26,6 +26,7 @@ Yarım iş yok. Her şey `main`de ve sitede yayında.
 - İçerik, yazı ve 3 başlık seçiliyken iki parmak onları aynı anda döndürür (bilgisayarda Shift + tekerlek). Açılar `durum.aci` (içerik), `durum.yaziAci`, her başlıkta `b.aci` (radyan); 0°/±90°/180°'ye 3° yakınken oturur. Seçim çerçevesi ve dokunma alanı da döner. Döndürme geri al geçmişine girer; yeni yazı seçimi içerik ve yazı açısını, içerik kaldırma içerik açısını sıfırlar; başlık açıları başlıklar gibi korunur. Logo dönmez.
 - Hazır / kendi yazı satırları ortadaki kare alana değil, afişin soldan sağa tüm genişliğine (%92) yayılır; dikey yeri yine ortadaki alana göre.
 - Yazı, başlıklar ve içerik sürüklenirken afişin dışına taşabilir (her yönde); yeniden tutulabilsin diye afiş genişliğinin %6'sı kadar parçası afişte kalır. Logo yine afiş içinde kalır.
+- Son sayfanın yerleşimi yazı seçilirken sabitlenir (`durum.yerlesim`): içerik kaldırılınca, yazı silinince ya da yeniden yazılınca hiçbir öğe yer/boyut değiştirmez. "Kendi yazım" baştan yazıya yer ayırır.
 - Küçük arka planlarda indirilen afiş en az 1080 piksel genişliğe büyütülür.
 - "PNG olarak indir" ve "Paylaş" (gerçek telefonda denendi, menü açıldı).
 

@@ -749,6 +749,8 @@ function hizala(hedef) {
   const t = $("tuval");
   const parmaklar = new Map();              // pointerId -> [clientX, clientY]
   let son = null, hedef = null, tutam = null;
+  // Son çizimden beri yapılan kayma (kutular bir sonraki çizimde güncellenir); sınır hesabı için
+  let toplamKayma = [0, 0], sonKutu = null;
   let basla = null;                         // dokunuşun başladığı yer: tek dokunuş mu, sürükleme mi
   let sonDokunus = null;                     // çift tıklama / çift dokunma tespiti için
   let kaydir = null;                         // boş yerden sayfa kaydırma: son parmak yüksekliği
@@ -863,7 +865,19 @@ function hizala(hedef) {
     if (!son || parmaklar.size !== 1) return;
     const r = t.getBoundingClientRect();
     const dx = (e.clientX - son[0]) / r.width, dy = (e.clientY - son[1]) / r.height;
-    const sinirla = (v) => Math.max(-0.5, Math.min(0.5, v));
+    // Yazı, başlıklar ve içerik afişin dışına da taşınabilir; yalnızca geri tutulabilsin diye
+    // küçük bir parçası (afiş genişliğinin %6'sı kadar) afişte kalır
+    const tasima = (k) => {
+      if (!k) return [dx, dy];
+      if (k !== sonKutu) { sonKutu = k; toplamKayma = [0, 0]; }
+      const W = t.width, H = t.height, mx = Math.min(k.w, W * 0.06), my = Math.min(k.h, W * 0.06);
+      const cx = k.x + k.w / 2 + toplamKayma[0] * W, cy = k.y + k.h / 2 + toplamKayma[1] * H;
+      const yeniX = Math.max(mx - k.w / 2, Math.min(W - mx + k.w / 2, cx + dx * W));
+      const yeniY = Math.max(my - k.h / 2, Math.min(H - my + k.h / 2, cy + dy * H));
+      const sonuc = [(yeniX - cx) / W, (yeniY - cy) / H];
+      toplamKayma[0] += sonuc[0]; toplamKayma[1] += sonuc[1];
+      return sonuc;
+    };
     if (hedef === "logo") {
       // Kayma, logonun gidebileceği sınırda tutulur (kenarda "takılı" kalmasın)
       const k = durum.kutular.logo, p = LOGO.bosluk, ph = p * t.width / t.height;
@@ -872,11 +886,11 @@ function hizala(hedef) {
     }
     else if (hedef[0] === "b") {
       const b = durum.basliklar[+hedef[1]];
-      b.tx = Math.max(-0.5, Math.min(0.5, b.tx + dx));
-      b.ty = Math.max(-b.y, Math.min(1 - b.y, b.ty + dy));
+      const [ax, ay] = tasima(durum.kutular[hedef]);
+      b.tx += ax; b.ty += ay;
     }
-    else if (hedef === "yazi") { durum.tx = sinirla(durum.tx + dx); durum.ty = sinirla(durum.ty + dy); }
-    else { durum.kx = sinirla(durum.kx + dx); durum.ky = sinirla(durum.ky + dy); }
+    else if (hedef === "yazi") { const [ax, ay] = tasima(durum.kutular.yazi); durum.tx += ax; durum.ty += ay; }
+    else { const [ax, ay] = tasima(durum.kutular.icerik); durum.kx += ax; durum.ky += ay; }
     son = [e.clientX, e.clientY];
     degisti();
   });

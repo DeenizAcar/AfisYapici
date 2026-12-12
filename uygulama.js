@@ -390,7 +390,7 @@ function goster(adim) {
     $("zoomAyar").hidden = !durum.icerik;
     const suruklenen = [durum.icerik && "içeriği", metinli && "yazıyı", "başlıkları"].filter(Boolean);
     $("ipucu").hidden = false;
-    ipucuGenel = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, çift tıklayarak ortalayabilirsin (logo sağa hizalanır). Boyutlandırmak için öğeye bir kez dokun, iki parmakla (bilgisayarda fare tekerleğiyle) boyutlandır, bitince yine dokun.`;
+    ipucuGenel = `Afişin üzerinde ${[...suruklenen, "logoyu"].join(", ")} sürükleyerek taşıyabilir, çift tıklayarak ortalayabilirsin (logo sağa hizalanır). Boyutlandırmak için öğeye bir kez dokun, iki parmakla (bilgisayarda fare tekerleğiyle) boyutlandır, bitince yine dokun. Yazı ve başlıkların rengi için üzerlerine basılı tut (bilgisayarda sağ tık).`;
     durum.secili = null;
     ipucuYaz();
     ayarlariGoster();
@@ -503,6 +503,7 @@ $("geriBtn").addEventListener("click", geriGit);
 $("degistirBtn").addEventListener("click", geriGit);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || $("onay").open) return;
+  if (!$("renkMenu").hidden) { renkMenusuKapat(); return; }
   if (durum.adim === 4 && durum.secili) seciliBirak();   // önce seçim kalkar, sonraki Esc geri gider
   else geriGit();
 });
@@ -645,7 +646,7 @@ function basliklariKur() {
     boyut.dataset.baslikBoyut = i;
     boyut.addEventListener("input", () => { b.boyut = +boyut.value; degisti(); });
     const renk = document.createElement("input");
-    renk.type = "color"; renk.value = b.renk;
+    renk.type = "color"; renk.value = b.renk; renk.dataset.baslikRenk = i;
     renk.addEventListener("input", () => { b.renk = renk.value; degisti(); });
     alan.append(etiket("Metin", metin), etiket("Stil", stil), etiket("Font", font), etiket("Boyut", boyut), etiket("Renk", renk));
     d.append(ozet, alan);
@@ -689,6 +690,8 @@ function hizala(hedef) {
 //    başka öğeye dokununca seçim ona geçer
 //  - iki parmak ve fare tekerleği YALNIZCA seçili öğeyi boyutlandırır (başka öğe yanlışlıkla boyutlanmasın)
 //  - çift tıklama / çift dokunma hizalar
+//  - yazı ya da başlık üzerinde basılı tutmak (bilgisayarda sağ tık) renk menüsünü açar
+//  - öğe olmayan yerden parmakla yukarı / aşağı kaydırmak sayfayı kaydırır
 // Öncelik: logo, başlık, yazı, içerik
 (() => {
   const t = $("tuval");
@@ -696,6 +699,9 @@ function hizala(hedef) {
   let son = null, hedef = null, tutam = null;
   let basla = null;                         // dokunuşun başladığı yer: tek dokunuş mu, sürükleme mi
   let sonDokunus = null;                     // çift tıklama / çift dokunma tespiti için
+  let kaydir = null;                         // boş yerden sayfa kaydırma: son parmak yüksekliği
+  let basiliTut = null;                      // basılı tutma zamanlayıcısı
+  const basiliIptal = () => { clearTimeout(basiliTut); basiliTut = null; };
   const icinde = (k, x, y, pay) => k && x >= k.x - pay && x <= k.x + k.w + pay && y >= k.y - pay && y <= k.y + k.h + pay;
   const hedefBul = (cx, cy) => {
     const r = t.getBoundingClientRect();
@@ -712,14 +718,19 @@ function hizala(hedef) {
     try { t.setPointerCapture(e.pointerId); } catch { /* bazı tarayıcılar reddedebilir */ }
     if (parmaklar.size >= 2) {
       // İkinci parmak: tek dokunuş ve sürükleme iptal; seçili öğe varsa boyutlanır
-      basla = null; son = null;
+      basla = null; son = null; kaydir = null; basiliIptal();
       const ayar = parmaklar.size === 2 && boyutAyari(durum.secili);
       tutam = ayar ? { mesafe: mesafe(), deger: ayar.al() } : null;
       return;
     }
     const bulunan = hedefBul(e.clientX, e.clientY);
     basla = { x: e.clientX, y: e.clientY, hedef: bulunan, onceki: durum.secili };
-    if (!bulunan) { sonDokunus = null; hedef = null; return; }
+    if (!bulunan) {
+      sonDokunus = null; hedef = null;
+      // Afiş dokunmatik ekranda sayfayı kendisi kaydırmaz (touch-action: none); boş yerden kaydırma elle yapılır
+      if (e.pointerType !== "mouse") kaydir = e.clientY;
+      return;
+    }
     // Fare çift tıklaması da parmakla çift dokunma da aynı yoldan algılanır
     const simdi = performance.now(), d = sonDokunus;
     if (d && d.hedef === bulunan && simdi - d.zaman < 400 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 30) {
@@ -735,13 +746,34 @@ function hizala(hedef) {
     if (!hedef) basla.aday = bulunan;
     son = hedef ? [e.clientX, e.clientY] : null;
     if (hedef) t.classList.add("suruk");
+    // Yazı ya da başlıkta kımıldamadan basılı tutunca renk menüsü açılır (taşıma / seçim olmaz)
+    if (bulunan === "yazi" || bulunan[0] === "b") {
+      const [x, y] = [e.clientX, e.clientY];
+      basiliIptal();
+      basiliTut = setTimeout(() => {
+        basiliTut = null;
+        if (parmaklar.size !== 1 || !basla || basla.kaydi) return;
+        basla = null; son = null; hedef = null;
+        hareketIptal();
+        t.classList.remove("suruk");
+        navigator.vibrate?.(30);
+        renkMenusuAc(bulunan, x, y);
+      }, 500);
+    }
+  });
+  // Bilgisayarda sağ tık da renk menüsünü açar; telefonda basılı tutunca tarayıcının kendi menüsü çıkmasın
+  t.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    const h = hedefBul(e.clientX, e.clientY);
+    if (e.pointerType === "mouse" || e.button === 2) { if (h === "yazi" || h?.[0] === "b") renkMenusuAc(h, e.clientX, e.clientY); }
   });
   t.addEventListener("pointermove", (e) => {
     if (!parmaklar.has(e.pointerId)) return;
     parmaklar.set(e.pointerId, [e.clientX, e.clientY]);
+    if (kaydir !== null && parmaklar.size === 1) { window.scrollBy(0, kaydir - e.clientY); kaydir = e.clientY; return; }
     if (parmaklar.size === 2) { if (tutam) boyutla(durum.secili, tutam.deger, mesafe() / tutam.mesafe); return; }
     if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) {
-      basla.kaydi = true; sonDokunus = null;
+      basla.kaydi = true; sonDokunus = null; basiliIptal();
       if (basla.aday && !son && parmaklar.size === 1) {
         hedef = basla.aday; basla.aday = null;    // öğe taşınır; seçim kalkar, çerçeve hiçbir öğede kalmaz
         seciliBirak();
@@ -771,6 +803,8 @@ function hizala(hedef) {
   });
   const birak = (e) => {
     parmaklar.delete(e.pointerId);
+    basiliIptal();
+    if (parmaklar.size === 0) kaydir = null;
     if (parmaklar.size === 0) hareketBitti();   // sürükleme / boyutlandırma tek adım olarak kaydedilir
     // Kımıldamadan tek dokunuş: seçimi aç / kapat / değiştir
     if (e.type === "pointerup" && basla && !basla.kaydi && parmaklar.size === 0 && basla.hedef) {
@@ -796,6 +830,69 @@ function hizala(hedef) {
     gecmis.zamanlayici = setTimeout(hareketBitti, 400);
   }, { passive: false });
 })();
+
+// ---------- renk menüsü (yazı ve başlıklarda basılı tutunca) ----------
+// Üstte afişte kullanılan renkler (yazı ve başlık renkleri), altında hazır renk paleti, en altta "Diğer renk…"
+const RENK_PALETI = [
+  ["Kırmızı", "#d32f2f"], ["Koyu kırmızı", "#8b0000"], ["Pembe", "#d81b60"], ["Turuncu", "#ef6c00"],
+  ["Altın", "#d4a017"], ["Sarı", "#fdd835"], ["Yeşil", "#2e7d32"], ["Koyu yeşil", "#1b5e20"],
+  ["Mavi", "#1565c0"], ["Lacivert", "#0d47a1"], ["Mor", "#6a1b9a"], ["Kahverengi", "#5d4037"],
+  ["Siyah", "#000000"], ["Gri", "#616161"], ["Beyaz", "#ffffff"],
+];
+const renkGirdisi = (h) => h === "yazi" ? $("yaziRenk") : document.querySelector(`[data-baslik-renk="${h[1]}"]`);
+const renkAl = (h) => h === "yazi" ? durum.yaziRenk : durum.basliklar[+h[1]].renk;
+function renkVer(h, renk) {
+  if (h === "yazi") durum.yaziRenk = renk; else durum.basliklar[+h[1]].renk = renk;
+  const g = renkGirdisi(h);
+  if (g) g.value = renk;
+  degisti();
+}
+function renkMenusuKapat() { $("renkMenu").hidden = true; }
+function renkMenusuAc(h, x, y) {
+  const m = $("renkMenu");
+  m.replaceChildren();
+  const simdiki = renkAl(h).toLowerCase();
+  const baslik = (metin) => { const d = document.createElement("div"); d.className = "renk-grup"; d.textContent = metin; m.append(d); };
+  const secenek = (ad, renk) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", String(renk.toLowerCase() === simdiki));
+    const n = document.createElement("span"); n.className = "renk-nokta"; n.style.background = renk;
+    b.append(n, ad);
+    b.addEventListener("click", () => { renkVer(h, renk); renkMenusuKapat(); });
+    m.append(b);
+  };
+  const ad = h === "yazi" ? "Yazı" : `Başlık ${+h[1] + 1}`;
+  baslik(`${ad} rengi`);
+  // Afişte kullanılan renkler (paletteki adıyla, yoksa kodu)
+  const kullanilan = [];
+  if (durum.yazi?.metin !== undefined) kullanilan.push(durum.yaziRenk);
+  for (const b of durum.basliklar) if (b.metin.trim()) kullanilan.push(b.renk);
+  const tekil = [...new Set(kullanilan.map((r) => r.toLowerCase()))];
+  if (tekil.length) {
+    const grup = document.createElement("div"); grup.className = "renk-grup ara"; grup.textContent = "Afişteki renkler"; m.append(grup);
+    for (const r of tekil) secenek(RENK_PALETI.find(([, k]) => k === r)?.[0] || r.toUpperCase(), r);
+  }
+  const grup = document.createElement("div"); grup.className = "renk-grup ara"; grup.textContent = "Renk paleti"; m.append(grup);
+  for (const [a, r] of RENK_PALETI) secenek(a, r);
+  const diger = document.createElement("button");
+  diger.type = "button"; diger.className = "renk-diger"; diger.textContent = "Diğer renk…";
+  diger.addEventListener("click", () => {
+    renkMenusuKapat();
+    const g = renkGirdisi(h);
+    if (g) { try { g.showPicker(); } catch { g.click(); } }
+  });
+  m.append(diger);
+  m.hidden = false;
+  // Basılan yerin yanında, ekrandan taşmadan
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(x + 8, innerWidth - r.width - 8)) + "px";
+  m.style.top = Math.max(8, Math.min(y + 8, innerHeight - r.height - 8)) + "px";
+  m.querySelector('[aria-selected="true"]')?.focus();
+}
+// Menü dışına dokunma, Esc, sayfa kaydırma ve afiş sayfasından çıkış menüyü kapatır
+document.addEventListener("pointerdown", (e) => { if (!$("renkMenu").hidden && !$("renkMenu").contains(e.target)) renkMenusuKapat(); }, true);
+window.addEventListener("popstate", renkMenusuKapat);
 
 function dosyaAdi() {
   return [durum.gun, durum.cerceve, durum.icerik, durum.yazi].filter(Boolean).map((x) => x.ad).join("_")
